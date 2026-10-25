@@ -19,8 +19,15 @@
       --mono: 'OpticianSans', 'Courier New', monospace;
       --sans: 'OpticianSans', system-ui, sans-serif;
       --radius: 10px;
+      --btn-radius: 8px;
+      --btn-h: 32px;
       --green: #1db954;
       --red:   #e85555;
+      /* mono font scale */
+      --fs-xs: 9px;
+      --fs-sm: 11px;
+      --fs-md: 13px;
+      --fs-lg: 16px;
     }
 
     /* DARK (default) */
@@ -37,6 +44,8 @@
       --thumb:     #c8dcff;
       --show-bg:   #c8dcff;
       --show-fg:   #000;
+      --preview-bg: #111118;
+      --preview-neg-bg: #f0f0f0;
       --tog-on:    rgba(29,185,84,0.3);
       --tog-thumb: #1db954;
     }
@@ -49,12 +58,14 @@
       --border:    #d8d8e2;
       --muted:     #d0d0de;
       --text:      #1a1a2e;
-      --dim:       #888899;
+      --dim:       #666677;
       --accent:    #1a56cc;
       --accent-bg: rgba(26,86,204,0.07);
       --thumb:     #1a56cc;
       --show-bg:   #1a1a2e;
       --show-fg:   #ffffff;
+      --preview-bg: #1a1a2e;
+      --preview-neg-bg: #ffffff;
       --tog-on:    rgba(29,185,84,0.25);
       --tog-thumb: #1db954;
     }
@@ -78,19 +89,27 @@
       font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
-      font-size: 14px;
+      font-size: 15px;
+      line-height: 1.5;
     }
 
-    /* ══════════════════════════════════════════════════════════
-       LAYOUT  — desktop: sidebar + main
-                 mobile:  single scrollable column
-    ══════════════════════════════════════════════════════════ */
+    /* Focus rings for accessibility */
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+/* ══════════════════════════════════════════════════════════
+     LAYOUT  — desktop: sidebar | main | tablet panel
+               mobile:  single scrollable column
+   ══════════════════════════════════════════════════════════ */
     body {
       display: grid;
-      grid-template-rows: 50px 1fr;
-      grid-template-columns: 272px 1fr;
+      grid-template-rows: 56px 1fr;
+      grid-template-columns: 300px 1fr 480px;
       height: 100dvh;
       overflow: hidden;
+      gap: 0;
     }
 
     @media (max-width: 700px) {
@@ -130,7 +149,7 @@
       background: var(--surface2);
       cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      font-size: 16px;
+      font-size: var(--fs-lg);
       transition: all 0.2s;
       flex-shrink: 0;
     }
@@ -140,7 +159,7 @@
     .conn-pill {
       display: flex; align-items: center; gap: 6px;
       margin-left: auto;
-      font-size: 11px;
+      font-size: var(--fs-sm);
       font-family: var(--mono);
       color: var(--dim);
       letter-spacing: 0.07em;
@@ -163,7 +182,7 @@
       align-items: center;
       gap: 5px;
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: var(--fs-sm);
       color: var(--green);
       letter-spacing: 0.07em;
     }
@@ -181,10 +200,10 @@
       background: var(--surface);
       border-right: 1px solid var(--border);
       overflow-y: auto;
-      padding: 14px 12px 20px;
+      padding: 18px 16px 24px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 24px;
     }
     aside::-webkit-scrollbar { width: 3px; }
     aside::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
@@ -201,11 +220,1049 @@
     /* ── Section label ───────────────────────────────────────── */
     .sec {
       font-family: var(--mono);
-      font-size: 9px;
+      font-size: var(--fs-xs);
       letter-spacing: 0.3em;
       text-transform: uppercase;
       color: var(--dim);
       margin-bottom: 8px;
+    }
+
+    /* ── Distance cards ──────────────────────────────────────── */
+
+
+    /* ── Slider field ────────────────────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--fs-sm);
+      font-family: var(--mono);
+      color: var(--dim);
+    }
+    .field-row .fval { color: var(--text); }
+
+    input[type=range] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--muted);
+      border-radius: 1px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: var(--thumb);
+      cursor: pointer;
+      box-shadow: 0 0 0 3px var(--accent-bg);
+    }
+
+    /* Step buttons row */
+    .step-row { display: flex; gap: 4px; margin-top: 6px; }
+    .step-btn {
+      flex: 1;
+      padding: 6px 2px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+      touch-action: manipulation;
+    }
+    .step-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .step-btn:active { background: var(--muted); }
+
+    /* ── Info card ───────────────────────────────────────────── */
+    .info-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-family: var(--mono);
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--fs-sm);
+      color: var(--dim);
+      padding: 2px 0;
+    }
+    .info-row .ival { color: var(--text); }
+    .info-row.big .ival { color: var(--accent); font-size: 15px; }
+
+    /* ── Contrast toggle ─────────────────────────────────────── */
+    .ct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ct-btn {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 6px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      letter-spacing: 0.06em;
+      text-align: center;
+      transition: all 0.15s;
+      touch-action: manipulation;
+    }
+    .ct-pos { background: var(--bg); color: var(--dim); }
+    .ct-neg { background: var(--bg); color: var(--dim); }
+    .ct-pos.active { background: #ffffff; color: #000000; border-color: #ccc; }
+    .ct-neg.active { background: #000000; color: #ffffff; border-color: #555; }
+
+    .ct-swatch {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      margin: 0 auto 5px;
+    }
+    .sw-pos { background: #fff; border: 2px solid rgba(128,128,128,0.3); }
+    .sw-neg { background: #000; border: 2px solid rgba(128,128,128,0.3); }
+
+    /* ── Test Distance selector (clickable plate cells) ─────── */
+    .plate-info {
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      color: var(--dim);
+      margin-top: 6px;
+      padding: 7px 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      line-height: 1.5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .plane-info .pi-eff { color: var(--accent); font-weight: 700; }
+    .plane-info .pi-delta {
+      color: var(--green);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.05em;
+    }
+
+    /* Plate reference card — IS the plane selector.
+       Tap a cell to set the active plane; the chosen cell lights up. */
+    .plate-ref {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .plate-ref-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      padding: 6px 6px;
+      font-family: var(--mono);
+      line-height: 1.35;
+      color: var(--dim);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s;
+      touch-action: manipulation;
+    }
+    .plate-ref-cell:hover { background: var(--surface2); }
+    .plate-ref-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .plate-ref-cell .prc-label {
+      font-size: var(--fs-sm);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 700;
+      display: block;
+    }
+    .plate-ref-cell .prc-sub {
+      font-size: var(--fs-xs);
+      opacity: 0.65;
+      letter-spacing: 0.04em;
+      display: block;
+      margin-top: 1px;
+    }
+    .plate-ref-cell .prc-val {
+      color: var(--text);
+      font-size: 12px;
+      display: block;
+      margin-top: 3px;
+    }
+
+    /* Color tints (visible regardless of active state) */
+    .plate-ref-cell.nrm { border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
+    .plate-ref-cell.ext { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .plate-ref-cell.nrm .prc-label { color: var(--green); }
+    .plate-ref-cell.ext .prc-label { color: var(--accent); }
+
+    /* Active cell — filled with the mode's color, white text */
+    .plate-ref-cell.nrm.active {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .plate-ref-cell.ext.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .plate-ref-cell.active .prc-label,
+    .plate-ref-cell.active .prc-sub,
+    .plate-ref-cell.active .prc-val { color: #000; opacity: 1; }
+
+    /* ── Live size link row ──────────────────────────────────── */
+    .live-link-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 7px 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s;
+    }
+    .live-link-row:hover { border-color: var(--muted); }
+    .live-link-row.on { border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+    .live-link-row .ll-pulse {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--dim);
+      flex-shrink: 0;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .live-link-row.on .ll-pulse {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: blink 1.1s ease-in-out infinite;
+    }
+    .live-link-row .ll-label {
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      color: var(--dim);
+      flex: 1;
+      letter-spacing: 0.07em;
+    }
+    .live-link-row.on .ll-label { color: var(--green); }
+    .live-link-row .ll-sub {
+      display: block;
+      font-size: var(--fs-xs);
+      opacity: 0.7;
+      letter-spacing: 0.04em;
+      margin-top: 1px;
+    }
+
+    /* ── iOS toggle ──────────────────────────────────────────── */
+    .tog-row { display: flex; align-items: center; gap: 8px; }
+    .tog-label { font-family: var(--mono); font-size: var(--fs-sm); color: var(--dim); flex: 1; }
+    .toggle {
+      width: 40px; height: 23px;
+      border-radius: 12px;
+      background: var(--muted);
+      border: none; cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 17px; height: 17px;
+      border-radius: 50%;
+      background: var(--dim);
+      transition: all 0.2s;
+    }
+    .toggle.on { background: var(--tog-on); }
+    .toggle.on::after { left: calc(100% - 20px); background: var(--tog-thumb); }
+
+    /* ══════════════════════════════════════════════════════════
+       MAIN PANEL
+    ══════════════════════════════════════════════════════════ */
+    main {
+      display: grid;
+      grid-template-rows: auto;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── Orientation + preview row ───────────────────────────── */
+    .orient-panel {
+      padding: 20px 24px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .orient-left { flex-shrink: 0; }
+
+    /* ── Inline preview (next to orientation pad) ────────────── */
+    .inline-preview {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .inline-preview-box {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--preview-bg);
+      width: 100%;
+      max-width: 1440px;
+      aspect-ratio: 3 / 4;
+      max-height: 90vh;
+      transition: background 0.15s;
+    }
+    .inline-preview-box.neg   { background: var(--preview-neg-bg); }
+    .inline-preview-box.blank .ipv-c { opacity: 0; }
+
+    .ipv-c {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s;
+    }
+    .ipv-c svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .ipv-label {
+      position: absolute;
+      bottom: 5px; left: 0; right: 0;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.45);
+      pointer-events: none;
+    }
+    .inline-preview-box.neg .ipv-label { color: rgba(0,0,0,0.45); }
+
+    .ipv-badge {
+      position: absolute;
+      top: 5px; right: 7px;
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.1em;
+      color: var(--dim);
+    }
+
+    .o-grid {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 72px);
+      grid-template-rows: repeat(3, 72px);
+      gap: 5px;
+    }
+    .o-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--dim);
+      font-size: 20px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .o-btn:hover { border-color: var(--muted); color: var(--text); }
+    .o-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+    .o-rand { font-size: 18px; }
+    .o-rand:hover { border-color: var(--green); color: var(--green); }
+    .o-rand.active { border-color: var(--green); color: var(--green); background: rgba(29,185,84,0.08); }
+
+    /* ── Scroll area ─────────────────────────────────────────── */
+    .scroll {
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .scroll::-webkit-scrollbar { width: 3px; }
+    .scroll::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+
+    /* Patient row */
+
+    input[type=text] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: var(--fs-md);
+      padding: 7px 10px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type=text]:focus { border-color: var(--accent); }
+
+    /* ── Mini button ─────────────────────────────────────────── */
+
+    /* ── Timer bar ───────────────────────────────────────────── */
+
+    /* ── Action buttons ──────────────────────────────────────── */
+    .btn-show  { background: var(--show-bg); color: var(--show-fg); }
+    .btn-show:hover  { opacity: 0.88; }
+    .btn-blank { background: var(--muted); color: var(--text); }
+    .btn-blank:hover { opacity: 0.8; }
+    .btn-ok   { background: rgba(29,185,84,0.14); border: 1px solid var(--green); color: var(--green); }
+    .btn-ok:hover   { background: rgba(29,185,84,0.25); }
+    .btn-fail { background: rgba(232,85,85,0.12); border: 1px solid var(--red); color: var(--red); }
+    .btn-fail:hover { background: rgba(232,85,85,0.22); }
+
+    /* ── Trial log ───────────────────────────────────────────── */
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Mobile tab strip ────────────────────────────────────── */
+    @media (max-width: 700px) {
+      body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 50px auto 1fr;
+      }
+      aside {
+        grid-row: 2;
+        max-height: 42vh;
+        overflow-y: auto;
+        border-bottom: 1px solid var(--border);
+        border-right: none;
+      }
+      main {
+        grid-row: 3;
+        min-height: 0;
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       SLIDER SERIAL PANEL
+    ══════════════════════════════════════════════════════════ */
+    .slider-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .slider-hdr {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .slider-hdr-label {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--dim);
+      flex: 1;
+    }
+    .serial-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      flex-shrink: 0;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .serial-dot.on {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .serial-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .serial-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .serial-btn.connected { border-color: var(--red); color: var(--red); }
+
+    .slider-body { padding: 10px 10px 12px; }
+
+    /* Rail */
+    .s-rail-wrap { margin-bottom: 10px; }
+    .s-rail-track {
+      height: 6px;
+      background: var(--muted);
+      border-radius: 3px;
+      position: relative;
+      overflow: visible;
+      margin-bottom: 4px;
+    }
+    .s-rail-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg,
+        var(--accent) 0%,
+        color-mix(in srgb, var(--accent) 85%, white) 50%,
+        var(--accent) 100%);
+      background-size: 220% 100%;
+      background-position: 0% 50%;
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 0;
+    }
+    /* Shimmer sweep across the filled portion while the rail is moving */
+    .s-rail-fill.moving {
+      animation: rail-fill-shine 2.4s linear infinite;
+    }
+    @keyframes rail-fill-shine {
+      from { background-position: 0%   50%; }
+      to   { background-position: 220% 50%; }
+    }
+
+    .s-rail-thumb {
+      position: absolute;
+      top: -5px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+      transform: translateX(-50%);
+      transition:
+        left        0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        box-shadow  0.3s ease,
+        background  0.3s ease;
+      pointer-events: none;
+      will-change: left, transform, box-shadow;
+    }
+    /* Soft pulsing halo while the rail is actively moving */
+    .s-rail-thumb.moving {
+      animation: rail-thumb-pulse 1.4s ease-in-out infinite;
+      box-shadow:
+        0 0 14px var(--accent),
+        0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    @keyframes rail-thumb-pulse {
+      0%, 100% { transform: translateX(-50%) scale(1);    opacity: 1;    }
+      50%      { transform: translateX(-50%) scale(1.25); opacity: 0.85; }
+    }
+
+    .s-rail-tick {
+      position: absolute;
+      top: -3px;
+      width: 2px; height: 12px;
+      background: var(--dim);
+      transform: translateX(-50%);
+      pointer-events: none;
+      border-radius: 1px;
+      opacity: 0.5;
+    }
+    .s-rail-tick.plate-tip {
+      background: var(--green);
+      opacity: 0.85;
+      height: 14px;
+      top: -4px;
+    }
+    .s-rail-tick.plate-end {
+      background: var(--accent);
+      opacity: 0.85;
+      height: 14px;
+      top: -4px;
+    }
+    .s-rail-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--dim);
+    }
+    .s-raw-line {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--dim);
+      margin-top: 3px;
+      min-height: 10px;
+      word-break: break-all;
+      opacity: 0.7;
+    }
+
+    /* Preset move buttons */
+    .s-preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .s-preset-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      padding: 7px 2px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+      touch-action: manipulation;
+    }
+    .s-preset-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+    .s-preset-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+    .s-preset-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── Capture / export ───────────────────────────────────────── */
+    .s-cap-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .s-cap-name {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      padding: 7px 8px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .s-cap-name:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .s-cap-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+    .s-cap-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      padding: 8px 2px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .s-cap-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+    .s-cap-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .s-cap-btn.rec-active {
+      border-color: #e5484d;
+      color: #e5484d;
+      background: rgba(229, 72, 77, 0.1);
+      animation: cap-pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes cap-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.35); }
+      50%      { box-shadow: 0 0 0 4px rgba(229, 72, 77, 0); }
+    }
+    .s-cap-status {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--dim);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .s-cap-status .cap-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--dim);
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .s-cap-status.state-idle     .cap-dot { background: var(--dim); }
+    .s-cap-status.state-capture .cap-dot { background: #e5484d; animation: cap-blink 0.8s steps(2) infinite; }
+    .s-cap-status.state-ready    .cap-dot { background: #30a46c; }
+    @keyframes cap-blink { 0% { opacity: 1; } 100% { opacity: 0.25; } }
+
+    /* Position readout */
+    .s-pos-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .s-pos-val {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .s-pos-unit { font-family: var(--mono); font-size: var(--fs-sm); color: var(--dim); }
+
+    /* Slider jog controls — now four columns */
+    .s-jog-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .s-jog-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      padding: 6px 4px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+      touch-action: manipulation;
+    }
+    .s-jog-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .s-jog-btn.holding:not(:disabled) {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .s-jog-btn.home-jog:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
+    .s-jog-btn.estop-btn {
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .s-jog-btn.estop-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--red) 15%, transparent);
+    }
+    .s-jog-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Manual goto row */
+    .s-goto-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .s-goto-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      padding: 6px 8px;
+      outline: none;
+      min-width: 0;
+      transition: border-color 0.15s;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+    .s-goto-input::-webkit-outer-spin-button,
+    .s-goto-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .s-goto-input:focus:not(:disabled) { border-color: var(--accent); }
+    .s-goto-input:disabled { opacity: 0.3; cursor: not-allowed; }
+    .s-goto-input::placeholder { color: var(--dim); }
+    .s-goto-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      transition: all 0.12s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .s-goto-btn:hover:not(:disabled) { background: var(--accent-bg); }
+    .s-goto-btn:disabled { opacity: 0.3; cursor: not-allowed; border-color: var(--border); color: var(--dim); }
+
+    /* Auto-link toggle */
+    .s-link-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+    }
+    .s-link-label { font-family: var(--mono); font-size: var(--fs-xs); color: var(--dim); flex: 1; letter-spacing: 0.07em; }
+    .toggle-sm {
+      width: 32px; height: 18px;
+      border-radius: 9px;
+      background: var(--muted);
+      border: none; cursor: pointer;
+      position: relative; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle-sm::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 14px; height: 14px;
+      border-radius: 50%; background: var(--dim);
+      transition: all 0.2s;
+    }
+    .toggle-sm.on { background: var(--tog-on); }
+    .toggle-sm.on::after { left: calc(100% - 16px); background: var(--tog-thumb); }
+
+    /* ── Auto Rail (endstop-homed, center, oscillate) ─────── */
+    .auto-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .auto-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      padding: 6px 2px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+      touch-action: manipulation;
+      line-height: 1.3;
+      letter-spacing: 0.04em;
+    }
+    .auto-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .auto-btn.active {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(29,185,84,0.10);
+    }
+    .auto-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .auto-status {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      padding: 6px 9px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+    }
+    .as-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .as-label { color: var(--dim); letter-spacing: 0.06em; }
+    .as-val   { color: var(--text); }
+    .as-mode  { color: var(--text); font-weight: 700; letter-spacing: 0.05em; }
+    .as-mode.homing      { color: var(--green); }
+    .as-mode.centering   { color: var(--green); }
+    .as-mode.oscillating { color: var(--accent); }
+    .as-mode.stopping    { color: var(--red); }
+
+    /* No Web Serial warning */
+    .no-serial-warn {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--red);
+      padding: 6px 8px;
+      border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+      border-radius: var(--btn-radius);
+      background: color-mix(in srgb, var(--red) 8%, transparent);
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       RIGHT TABLET PANEL (desktop only)
+       Sits in the 3rd grid column so Tablet Position is always
+       visible next to the preview without scrolling.
+     ══════════════════════════════════════════════════════════ */
+    .tablet-panel {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 12px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tablet-panel::-webkit-scrollbar { width: 3px; }
+    .tablet-panel::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+
+    @media (max-width: 700px) {
+      .tablet-panel { display: none; }
+    }
+
+    /* Empty state — shown when serial is not connected */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 32px 20px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+    }
+    .empty-state .es-icon {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      color: var(--dim);
+    }
+    .empty-state .es-title {
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      color: var(--text);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .empty-state .es-sub {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--dim);
+      line-height: 1.6;
+      max-width: 220px;
+    }
+
+    /* Mobile bottom sheet — slides up from the bottom on small screens */
+    .bottom-sheet {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 82vh;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 16px 16px 0 0;
+      transform: translateY(105%);
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 32px rgba(0,0,0,0.4);
+    }
+    .bottom-sheet.open { transform: translateY(0); }
+    .bottom-sheet .bs-handle {
+      width: 40px; height: 4px;
+      border-radius: 2px;
+      background: var(--muted);
+      margin: 8px auto 12px;
+      flex-shrink: 0;
+    }
+    .bottom-sheet .bs-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .bottom-sheet .bs-title {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--dim);
+      flex: 1;
+    }
+    .bottom-sheet .bs-close {
+      background: none;
+      border: none;
+      color: var(--dim);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+    .bottom-sheet .bs-close:hover { color: var(--text); }
+    .bottom-sheet .bs-body {
+      overflow-y: auto;
+      padding: 16px;
+      flex: 1;
+    }
+    .bottom-sheet .bs-body .slider-panel { box-shadow: none; }
+    .bottom-sheet .bs-body .slider-hdr { padding-top: 0; }
+
+    /* Backdrop overlay */
+    .bs-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 40;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .bs-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    /* Mobile tablet toggle button in header */
+    .mobile-tablet-btn {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      color: var(--dim);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--btn-radius);
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.06em;
+    }
+    .mobile-tablet-btn:hover { border-color: var(--accent); color: var(--accent); }
+    @media (max-width: 700px) {
+      .mobile-tablet-btn { display: flex; }
+    }
+  
+    /* ── Stimulus show/blank pair ───────────────────────────── */
+    .stim-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .stim-btn {
+      font-family: var(--mono);
+      font-size: var(--fs-sm);
+      letter-spacing: 0.08em;
+      padding: 9px 2px;
+      border-radius: var(--btn-radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      cursor: pointer;
+      transition: all 0.12s;
+      touch-action: manipulation;
+    }
+    .stim-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .stim-btn.stim-show {
+      background: var(--show-bg); color: var(--show-fg); border-color: var(--show-bg);
+    }
+    .stim-btn.stim-show:hover { opacity: 0.88; border-color: var(--show-bg); color: var(--show-fg); }
+    .hint {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--dim);
+      letter-spacing: 0.08em;
+      margin-top: 6px;
     }
 
     /* ── Distance cards ──────────────────────────────────────── */
@@ -214,7 +1271,6 @@
       grid-template-columns: 1fr 1fr;
       gap: 6px;
     }
-
     .dist-btn {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -254,642 +1310,7 @@
     }
     .dist-btn.active .d-mm,
     .dist-btn.active .d-ang { color: color-mix(in srgb, var(--accent) 60%, transparent); }
-
-    /* ── Slider field ────────────────────────────────────────── */
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-family: var(--mono);
-      color: var(--dim);
-    }
-    .field-row .fval { color: var(--text); }
-
-    input[type=range] {
-      -webkit-appearance: none; appearance: none;
-      width: 100%;
-      height: 2px;
-      background: var(--muted);
-      border-radius: 1px;
-      outline: none;
-      cursor: pointer;
-    }
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 15px; height: 15px;
-      border-radius: 50%;
-      background: var(--thumb);
-      cursor: pointer;
-      box-shadow: 0 0 0 3px var(--accent-bg);
-    }
-
-    /* Step buttons row */
-    .step-row { display: flex; gap: 4px; margin-top: 6px; }
-    .step-btn {
-      flex: 1;
-      padding: 6px 2px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--dim);
-      font-family: var(--mono);
-      font-size: 10px;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.12s;
-      touch-action: manipulation;
-    }
-    .step-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .step-btn:active { background: var(--muted); }
-
-    /* ── Info card ───────────────────────────────────────────── */
-    .info-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      margin-top: 8px;
-      font-family: var(--mono);
-    }
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--dim);
-      padding: 2px 0;
-    }
-    .info-row .ival { color: var(--text); }
-    .info-row.big .ival { color: var(--accent); font-size: 15px; }
-
-    /* ── Contrast toggle ─────────────────────────────────────── */
-    .ct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .ct-btn {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 6px;
-      cursor: pointer;
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.06em;
-      text-align: center;
-      transition: all 0.15s;
-      touch-action: manipulation;
-    }
-    .ct-pos { background: var(--bg); color: var(--dim); }
-    .ct-neg { background: var(--bg); color: var(--dim); }
-    .ct-pos.active { background: #ffffff; color: #000000; border-color: #ccc; }
-    .ct-neg.active { background: #000000; color: #ffffff; border-color: #555; }
-
-    .ct-swatch {
-      width: 22px; height: 22px;
-      border-radius: 50%;
-      margin: 0 auto 5px;
-    }
-    .sw-pos { background: #fff; border: 2px solid rgba(128,128,128,0.3); }
-    .sw-neg { background: #000; border: 2px solid rgba(128,128,128,0.3); }
-
-    /* ── iOS toggle ──────────────────────────────────────────── */
-    .tog-row { display: flex; align-items: center; gap: 8px; }
-    .tog-label { font-family: var(--mono); font-size: 11px; color: var(--dim); flex: 1; }
-    .toggle {
-      width: 40px; height: 23px;
-      border-radius: 12px;
-      background: var(--muted);
-      border: none; cursor: pointer;
-      position: relative;
-      transition: background 0.2s;
-      flex-shrink: 0;
-    }
-    .toggle::after {
-      content: '';
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 17px; height: 17px;
-      border-radius: 50%;
-      background: var(--dim);
-      transition: all 0.2s;
-    }
-    .toggle.on { background: var(--tog-on); }
-    .toggle.on::after { left: calc(100% - 20px); background: var(--tog-thumb); }
-
-    /* ══════════════════════════════════════════════════════════
-       MAIN PANEL
-    ══════════════════════════════════════════════════════════ */
-    main {
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      overflow: hidden;
-      background: var(--bg);
-    }
-
-    /* ── Orientation + preview row ───────────────────────────── */
-    .orient-panel {
-      padding: 14px 16px 0;
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-    }
-
-    .orient-left { flex-shrink: 0; }
-
-    /* ── Inline preview (next to orientation pad) ────────────── */
-    .inline-preview {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .inline-preview-box {
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      overflow: hidden;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #111;
-      aspect-ratio: 4 / 3;
-      min-height: 184px;
-      max-height: 340px;
-      transition: background 0.15s;
-    }
-    .inline-preview-box.neg   { background: #f0f0f0; }
-    .inline-preview-box.blank .ipv-c { opacity: 0; }
-
-    .ipv-c {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.15s;
-    }
-    .ipv-c svg {
-      display: block;
-      flex-shrink: 0;
-    }
-
-    .ipv-label {
-      position: absolute;
-      bottom: 5px; left: 0; right: 0;
-      text-align: center;
-      font-family: var(--mono);
-      font-size: 8px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.2);
-      pointer-events: none;
-    }
-    .inline-preview-box.neg .ipv-label { color: rgba(0,0,0,0.18); }
-
-    .ipv-badge {
-      position: absolute;
-      top: 5px; right: 7px;
-      font-family: var(--mono);
-      font-size: 8px;
-      letter-spacing: 0.1em;
-      color: var(--dim);
-    }
-
-    .o-grid {
-      display: inline-grid;
-      grid-template-columns: repeat(3, 58px);
-      grid-template-rows: repeat(3, 58px);
-      gap: 5px;
-    }
-    .o-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--dim);
-      font-size: 20px;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: all 0.12s;
-      touch-action: manipulation;
-      user-select: none;
-    }
-    .o-btn:hover { border-color: var(--muted); color: var(--text); }
-    .o-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
-    .o-rand { font-size: 18px; }
-    .o-rand:hover { border-color: var(--green); color: var(--green); }
-    .o-rand.active { border-color: var(--green); color: var(--green); background: rgba(29,185,84,0.08); }
-
-    /* ── Scroll area ─────────────────────────────────────────── */
-    .scroll {
-      overflow-y: auto;
-      padding: 14px 16px;
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    .scroll::-webkit-scrollbar { width: 3px; }
-    .scroll::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
-
-    /* Patient row */
-    .pat-row { display: flex; gap: 8px; align-items: flex-end; }
-    .pat-row .field { flex: 1; }
-
-    input[type=text] {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 13px;
-      padding: 7px 10px;
-      width: 100%;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    input[type=text]:focus { border-color: var(--accent); }
-
-    /* ── Mini button ─────────────────────────────────────────── */
-    .mini-btn {
-      padding: 7px 13px;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.05em;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.12s;
-      touch-action: manipulation;
-    }
-    .mini-btn:hover { background: var(--muted); border-color: var(--accent); }
-
-    /* ── Timer bar ───────────────────────────────────────────── */
-    .timer-wrap {
-      height: 3px; background: var(--muted);
-      border-radius: 2px; overflow: hidden;
-      margin-bottom: 8px;
-    }
-    .timer-bar {
-      height: 100%; background: var(--accent);
-      border-radius: 2px; width: 0%;
-    }
-
-    /* ── Action buttons ──────────────────────────────────────── */
-    .act-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .act-btn {
-      padding: 16px 8px;
-      border: none;
-      border-radius: var(--radius);
-      font-family: var(--mono);
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.12s;
-      touch-action: manipulation;
-    }
-    .btn-show  { background: var(--show-bg); color: var(--show-fg); }
-    .btn-show:hover  { opacity: 0.88; }
-    .btn-blank { background: var(--muted); color: var(--text); }
-    .btn-blank:hover { opacity: 0.8; }
-    .btn-ok   { background: rgba(29,185,84,0.14); border: 1px solid var(--green); color: var(--green); }
-    .btn-ok:hover   { background: rgba(29,185,84,0.25); }
-    .btn-fail { background: rgba(232,85,85,0.12); border: 1px solid var(--red); color: var(--red); }
-    .btn-fail:hover { background: rgba(232,85,85,0.22); }
-
-    /* ── Trial log ───────────────────────────────────────────── */
-    .log-hdr { display: flex; justify-content: space-between; align-items: center; }
-    .log-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      margin-top: 8px;
-    }
-    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
-    thead tr { background: var(--surface2); }
-    th {
-      padding: 7px 9px; text-align: left;
-      color: var(--dim); border-bottom: 1px solid var(--border);
-      font-weight: 400; letter-spacing: 0.07em;
-    }
-    td { padding: 6px 9px; border-bottom: 1px solid var(--border); color: var(--text); }
-    tr:last-child td { border-bottom: none; }
-    tr.ok   td.res { color: var(--green); }
-    tr.fail td.res { color: var(--red); }
-    .empty-row td { color: var(--dim); text-align: center; padding: 20px; }
-
-    /* ── Bottom bar ──────────────────────────────────────────── */
-    .btm-bar {
-      padding: 10px 16px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      display: flex; align-items: center; gap: 10px;
-    }
-    .score-txt { flex: 1; font-family: var(--mono); font-size: 11px; color: var(--dim); }
-    .score-txt strong { color: var(--text); }
-
-    /* ── Toast ───────────────────────────────────────────────── */
-    .toast {
-      position: fixed; bottom: 72px; left: 50%;
-      transform: translateX(-50%) translateY(10px);
-      background: var(--accent); color: var(--bg);
-      font-family: var(--mono); font-size: 11px;
-      padding: 8px 18px; border-radius: 20px;
-      pointer-events: none; opacity: 0;
-      transition: all 0.2s; white-space: nowrap; z-index: 300;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* ── Mobile tab strip ────────────────────────────────────── */
-    @media (max-width: 700px) {
-      body {
-        grid-template-columns: 1fr;
-        grid-template-rows: 50px auto 1fr auto;
-      }
-      aside {
-        grid-row: 2;
-        max-height: 42vh;
-        overflow-y: auto;
-        border-bottom: 1px solid var(--border);
-        border-right: none;
-      }
-      main {
-        grid-row: 3;
-        min-height: 0;
-      }
-      .btm-bar { grid-row: 4; }
-    }
-
-    /* ══════════════════════════════════════════════════════════
-       SLIDER SERIAL PANEL
-    ══════════════════════════════════════════════════════════ */
-    .slider-panel {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .slider-hdr {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface2);
-    }
-    .slider-hdr-label {
-      font-family: var(--mono);
-      font-size: 9px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--dim);
-      flex: 1;
-    }
-    .serial-dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--red);
-      flex-shrink: 0;
-      transition: background 0.3s, box-shadow 0.3s;
-    }
-    .serial-dot.on {
-      background: var(--green);
-      box-shadow: 0 0 6px var(--green);
-    }
-
-    .serial-btn {
-      font-family: var(--mono);
-      font-size: 9px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.15s;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .serial-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .serial-btn.connected { border-color: var(--red); color: var(--red); }
-
-    .slider-body { padding: 10px 10px 12px; }
-
-    /* Rail */
-    .s-rail-wrap { margin-bottom: 10px; }
-    .s-rail-track {
-      height: 6px;
-      background: var(--muted);
-      border-radius: 3px;
-      position: relative;
-      overflow: visible;
-      margin-bottom: 4px;
-    }
-    .s-rail-fill {
-      height: 100%;
-      border-radius: 3px;
-      background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 60%, transparent) 100%);
-      transition: width 0.12s ease;
-      min-width: 0;
-    }
-    .s-rail-thumb {
-      position: absolute;
-      top: -5px;
-      width: 16px; height: 16px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
-      transform: translateX(-50%);
-      transition: left 0.12s ease;
-      pointer-events: none;
-    }
-    .s-rail-tick {
-      position: absolute;
-      top: -3px;
-      width: 2px; height: 12px;
-      background: var(--dim);
-      transform: translateX(-50%);
-      pointer-events: none;
-      border-radius: 1px;
-      opacity: 0.5;
-    }
-    .s-rail-labels {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--mono);
-      font-size: 9px;
-      color: var(--dim);
-    }
-    .s-raw-line {
-      font-family: var(--mono);
-      font-size: 8px;
-      color: var(--dim);
-      margin-top: 3px;
-      min-height: 10px;
-      word-break: break-all;
-      opacity: 0.7;
-    }
-
-    /* Preset move buttons */
-    .s-preset-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      margin-bottom: 8px;
-    }
-    .s-preset-btn {
-      font-family: var(--mono);
-      font-size: 9px;
-      padding: 7px 2px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--dim);
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.12s;
-      touch-action: manipulation;
-    }
-    .s-preset-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
-    .s-preset-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
-    .s-preset-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-    /* Position readout */
-    .s-pos-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: center;
-      gap: 4px;
-      margin-bottom: 10px;
-    }
-    .s-pos-val {
-      font-family: var(--mono);
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--accent);
-      line-height: 1;
-      letter-spacing: -0.02em;
-    }
-    .s-pos-unit { font-family: var(--mono); font-size: 11px; color: var(--dim); }
-
-    /* Slider jog controls — now four columns */
-    .s-jog-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr;
-      gap: 4px;
-      margin-bottom: 8px;
-    }
-    .s-jog-btn {
-      font-family: var(--mono);
-      font-size: 9px;
-      padding: 6px 4px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--dim);
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.12s;
-      touch-action: manipulation;
-    }
-    .s-jog-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-    .s-jog-btn.home-jog:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
-    .s-jog-btn.estop-btn {
-      border-color: var(--red);
-      color: var(--red);
-    }
-    .s-jog-btn.estop-btn:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--red) 15%, transparent);
-    }
-    .s-jog-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-    /* Manual goto row */
-    .s-goto-row {
-      display: flex;
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-    .s-goto-input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 6px 8px;
-      outline: none;
-      min-width: 0;
-      transition: border-color 0.15s;
-      appearance: textfield;
-      -moz-appearance: textfield;
-    }
-    .s-goto-input::-webkit-outer-spin-button,
-    .s-goto-input::-webkit-inner-spin-button { -webkit-appearance: none; }
-    .s-goto-input:focus:not(:disabled) { border-color: var(--accent); }
-    .s-goto-input:disabled { opacity: 0.3; cursor: not-allowed; }
-    .s-goto-input::placeholder { color: var(--dim); }
-    .s-goto-btn {
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      padding: 6px 12px;
-      border-radius: 5px;
-      border: 1px solid var(--accent);
-      background: transparent;
-      color: var(--accent);
-      cursor: pointer;
-      transition: all 0.12s;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .s-goto-btn:hover:not(:disabled) { background: var(--accent-bg); }
-    .s-goto-btn:disabled { opacity: 0.3; cursor: not-allowed; border-color: var(--border); color: var(--dim); }
-
-    /* Auto-link toggle */
-    .s-link-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-      margin-top: 6px;
-    }
-    .s-link-label { font-family: var(--mono); font-size: 9px; color: var(--dim); flex: 1; letter-spacing: 0.07em; }
-    .toggle-sm {
-      width: 32px; height: 18px;
-      border-radius: 9px;
-      background: var(--muted);
-      border: none; cursor: pointer;
-      position: relative; transition: background 0.2s; flex-shrink: 0;
-    }
-    .toggle-sm::after {
-      content: '';
-      position: absolute;
-      top: 2px; left: 2px;
-      width: 14px; height: 14px;
-      border-radius: 50%; background: var(--dim);
-      transition: all 0.2s;
-    }
-    .toggle-sm.on { background: var(--tog-on); }
-    .toggle-sm.on::after { left: calc(100% - 16px); background: var(--tog-thumb); }
-
-    /* No Web Serial warning */
-    .no-serial-warn {
-      font-family: var(--mono);
-      font-size: 9px;
-      color: var(--red);
-      padding: 6px 8px;
-      border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
-      border-radius: 5px;
-      background: color-mix(in srgb, var(--red) 8%, transparent);
-      line-height: 1.5;
-      margin-top: 6px;
-    }
-  </style>
+</style>
 </head>
 <body>
 
@@ -897,51 +1318,20 @@
 <header>
   <div class="logo">LANDOLT<em>·</em>C</div>
   <div class="rot-badge" id="rotBadge"><span class="pulse"></span>AUTO</div>
-  <button class="theme-btn" id="themeBtn" title="Toggle day/night">☀️</button>
+  <button class="theme-btn" id="themeBtn" title="Toggle day/night" aria-label="Toggle day/night theme" aria-pressed="false">☀️</button>
+  <button class="mobile-tablet-btn" id="mobileTabletBtn" title="Open Tablet Position panel">
+    <span>◆</span> Tablet
+  </button>
   <div class="conn-pill">
     <div class="conn-dot" id="connDot"></div>
-    <span id="connLabel">Connecting…</span>
+    <span id="connLabel" aria-live="polite">Connecting…</span>
   </div>
 </header>
 
 <!-- ── Sidebar ──────────────────────────────────────────────── -->
 <aside>
 
-  <!-- Distance — sizes derived from α=2·arctan(s/2d), target 50 arcmin gap -->
-  <div>
-    <div class="sec">Distance</div>
-    <div class="dist-grid" id="distGrid">
-      <!--
-        Physical diameters from your table:
-        45 cm → 6.55 mm  | α = 2·arctan(6.55/(2×450)) = 0.8340°  = 50.04′
-        58 cm → 8.44 mm  | α = 2·arctan(8.44/(2×580)) = 0.8337°  = 50.02′
-        81 cm → 11.78 mm | α = 2·arctan(11.78/(2×810)) = 0.8332° = 49.99′
-       130 cm → 18.91 mm | α = 2·arctan(18.91/(2×1300))= 0.8334° = 50.01′
-      -->
-      <button class="dist-btn" data-dist="0.45" data-mm="6.55">
-        <span class="d-cm">45 cm</span>
-        <span class="d-mm">⌀ 6.55 mm</span>
-        <span class="d-ang">≈ 50.04′</span>
-      </button>
-      <button class="dist-btn" data-dist="0.58" data-mm="8.44">
-        <span class="d-cm">58 cm</span>
-        <span class="d-mm">⌀ 8.44 mm</span>
-        <span class="d-ang">≈ 50.02′</span>
-      </button>
-      <button class="dist-btn" data-dist="0.81" data-mm="11.78">
-        <span class="d-cm">81 cm</span>
-        <span class="d-mm">⌀ 11.78 mm</span>
-        <span class="d-ang">≈ 49.99′</span>
-      </button>
-      <button class="dist-btn active" data-dist="1.30" data-mm="18.91">
-        <span class="d-cm">130 cm</span>
-        <span class="d-mm">⌀ 18.91 mm</span>
-        <span class="d-ang">≈ 50.01′</span>
-      </button>
-    </div>
-  </div>
 
-  <!-- Angular size -->
   <div>
     <div class="sec">Angular Size (full diameter)</div>
     <div class="field">
@@ -980,12 +1370,69 @@
     </div>
   </div>
 
+  <!-- ── Test Distance — pick a physical plate position ──────── -->
+  <div>
+    <div class="sec">Test Distance</div>
+
+    <!-- Two-cell selector: tap 1st plane (7 cm) or 2nd plane (31 cm).
+         Active cell fills with its color; the "Eff" line below shows
+         the resulting effective test distance.
+         Center cell removed from dashboard per spec. -->
+    <div class="plate-ref" id="plateRef">
+      <div class="plate-ref-cell nrm" data-plane="normal" role="button" tabindex="0">
+        <span class="prc-label">1st plane</span>
+        <span class="prc-sub">patient-side</span>
+        <span class="prc-val" id="refNrm">7.0 cm</span>
+      </div>
+      <div class="plate-ref-cell ext active" data-plane="extended" role="button" tabindex="0">
+        <span class="prc-label">2nd plane</span>
+        <span class="prc-sub">rod-side</span>
+        <span class="prc-val" id="refExt">31.0 cm</span>
+      </div>
+    </div>
+
+    <div class="plane-info">
+      <span>Eff: <span class="pi-eff" id="piEff">130.0</span> cm</span>
+      <span class="pi-delta" id="piDelta" style="display:none">Δ −24 cm plate offset</span>
+    </div>
+
+    <div class="live-link-row on" id="liveLinkRow" title="Click to toggle">
+      <span class="ll-pulse"></span>
+      <span class="ll-label">LIVE SIZE LINK<span class="ll-sub">C size tracks slider in real time</span></span>
+      <button class="toggle-sm on" id="liveLinkToggle" style="pointer-events:none"></button>
+    </div>
+
+    <div class="sec" style="margin-top:10px">Distance</div>
+    <div class="dist-grid" id="distGrid">
+      <button class="dist-btn" data-dist="0.45" data-mm="6.55" data-base="45" data-base-mm="6.55">
+        <span class="d-cm">45 cm</span>
+        <span class="d-mm">⌀ 6.55 mm</span>
+        <span class="d-ang">≈ 50.04′</span>
+      </button>
+      <button class="dist-btn" data-dist="0.58" data-mm="8.44" data-base="58" data-base-mm="8.44">
+        <span class="d-cm">58 cm</span>
+        <span class="d-mm">⌀ 8.44 mm</span>
+        <span class="d-ang">≈ 50.02′</span>
+      </button>
+      <button class="dist-btn" data-dist="0.81" data-mm="11.78" data-base="81" data-base-mm="11.78">
+        <span class="d-cm">81 cm</span>
+        <span class="d-mm">⌀ 11.78 mm</span>
+        <span class="d-ang">≈ 49.99′</span>
+      </button>
+      <button class="dist-btn active" data-dist="1.30" data-mm="18.91" data-base="130" data-base-mm="18.91">
+        <span class="d-cm">130 cm</span>
+        <span class="d-mm">⌀ 18.91 mm</span>
+        <span class="d-ang">≈ 50.01′</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Auto-rotate -->
   <div>
     <div class="sec">Auto-Rotate</div>
     <div class="tog-row">
       <span class="tog-label">Enabled</span>
-      <button class="toggle on" id="autorotToggle"></button>
+      <button class="toggle on" id="autorotToggle" aria-label="Toggle auto-rotation"></button>
     </div>
     <div class="field" style="margin-top:10px">
       <div class="field-row">
@@ -996,88 +1443,15 @@
     </div>
   </div>
 
-  <!-- ── Tablet Position ──────────────────────────────────── -->
+
+  <!-- Stimulus show/blank -->
   <div>
-    <div class="sec">Tablet Position</div>
-    <div class="slider-panel">
-
-      <!-- Header: label + dot + connect -->
-      <div class="slider-hdr">
-        <span class="slider-hdr-label">Arduino Serial</span>
-        <span class="serial-dot" id="serialDot"></span>
-        <button class="serial-btn" id="serialBtn">Connect</button>
-      </div>
-
-      <div class="slider-body">
-
-        <!-- Big live position readout — cm from patient -->
-        <div class="s-pos-row">
-          <span class="s-pos-val" id="sliderPosVal">---</span>
-          <span class="s-pos-unit">cm</span>
-        </div>
-
-        <!-- Rail -->
-        <div class="s-rail-wrap">
-          <div class="s-rail-track">
-            <div class="s-rail-fill"  id="sRailFill"  style="width:0%"></div>
-            <div class="s-rail-thumb" id="sRailThumb" style="left:0%"></div>
-            <!-- ticks at exam distances, measured from patient (right=0cm) -->
-            <div class="s-rail-tick" style="left:3.8%"   title="125 cm"></div>
-            <div class="s-rail-tick" style="left:37.7%"  title="81 cm"></div>
-            <div class="s-rail-tick" style="left:55.4%"  title="58 cm"></div>
-            <div class="s-rail-tick" style="left:65.4%"  title="45 cm"></div>
-            <div class="s-rail-tick" style="left:80.8%"  title="25 cm (jog min)"></div>
-          </div>
-          <div class="s-rail-labels">
-            <span>Home 130</span>
-            <span>81</span>
-            <span>58</span>
-            <span>45</span>
-            <span>25</span>
-            <span>0 cm</span>
-          </div>
-          <!-- live raw serial debug -->
-          <div id="sRawLine" class="s-raw-line"></div>
-        </div>
-
-        <!-- Preset move buttons — clicking sends GOTO to Arduino -->
-        <div class="sec" style="margin-top:8px">Move to preset</div>
-        <div class="s-preset-row">
-          <button class="s-preset-btn" id="sPreset45"  data-cm="45"  disabled>45 cm</button>
-          <button class="s-preset-btn" id="sPreset58"  data-cm="58"  disabled>58 cm</button>
-          <button class="s-preset-btn" id="sPreset81"  data-cm="81"  disabled>81 cm</button>
-          <button class="s-preset-btn" id="sPreset130" data-cm="130" disabled>130 cm</button>
-        </div>
-
-        <!-- Manual cm input — always shows current position, editable to send GOTO -->
-        <div class="sec" style="margin-top:8px">Manual position</div>
-        <div class="s-goto-row">
-          <input type="number" class="s-goto-input" id="sGotoInput"
-            min="0" max="130" step="0.1" placeholder="cm…" disabled>
-          <button class="s-goto-btn" id="sBtnGoto" disabled>Go</button>
-        </div>
-
-        <!-- Jog + Home + STOP (now 4 buttons) -->
-        <div class="s-jog-row" style="margin-top:8px">
-          <button class="s-jog-btn" id="sBtnFwd"  disabled>← Closer</button>
-          <button class="s-jog-btn home-jog" id="sBtnHome" disabled>⌂ Home</button>
-          <button class="s-jog-btn estop-btn" id="sBtnEstop" disabled>⛔ STOP</button>
-          <button class="s-jog-btn" id="sBtnBwd"  disabled>Farther →</button>
-        </div>
-
-        <!-- Auto-link toggle -->
-        <div class="s-link-row">
-          <span class="s-link-label">Auto-select distance on move</span>
-          <button class="toggle-sm on" id="sliderLinkToggle"></button>
-        </div>
-
-        <!-- No Web Serial notice -->
-        <div class="no-serial-warn" id="noSerialWarn" style="display:none">
-          ⚠ Web Serial requires Chrome or Edge (desktop).
-        </div>
-
-      </div>
+    <div class="sec" style="margin-top:22px">Stimulus</div>
+    <div class="stim-row">
+      <button class="stim-btn stim-show"  id="btnShow">▶ Show</button>
+      <button class="stim-btn" id="btnBlank">⬛ Blank</button>
     </div>
+    <div class="hint">Space = show &nbsp;·&nbsp; B = blank</div>
   </div>
 
 </aside>
@@ -1125,63 +1499,100 @@
 
   </div>
 
-  <!-- Scrollable content -->
-  <div class="scroll">
-
-    <!-- Patient -->
-    <div>
-      <div class="sec">Patient / Session</div>
-      <div class="pat-row">
-        <div class="field">
-          <div class="field-row"><span>Name / ID</span></div>
-          <input type="text" id="patientInput" placeholder="e.g. P-042, Left Eye">
-        </div>
-        <button class="mini-btn" id="newSessBtn">New</button>
-        <button class="mini-btn" id="saveBtn">Save ↓</button>
-      </div>
-    </div>
-
-    <!-- Trial controls -->
-    <div>
-      <div class="sec">Trial</div>
-      <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
-      <div class="act-grid">
-        <button class="act-btn btn-blank" id="blankBtn">⬛ Blank</button>
-        <button class="act-btn btn-show"  id="showBtn">▶ Show</button>
-        <button class="act-btn btn-fail"  id="failBtn">✗ Wrong</button>
-        <button class="act-btn btn-ok"    id="okBtn">✓ Correct</button>
-      </div>
-    </div>
-
-    <!-- Trial log -->
-    <div>
-      <div class="log-hdr">
-        <div class="sec" style="margin:0">Trial Log</div>
-        <button class="mini-btn" id="clearLogBtn" style="font-size:9px;padding:4px 8px">Clear</button>
-      </div>
-      <div class="log-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Dist</th><th>Ang°</th><th>Gap′</th>
-              <th>Dir</th><th>CT</th><th>Result</th>
-            </tr>
-          </thead>
-          <tbody id="logBody">
-            <tr class="empty-row"><td colspan="7">No trials yet</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div><!-- /scroll -->
-
-  <!-- Bottom bar -->
-  <div class="btm-bar">
-    <div class="score-txt" id="scoreTxt">Start a session above</div>
-  </div>
-
 </main>
+
+
+<!-- ── Right tablet panel (desktop, 3rd column) ───────────── -->
+<aside class="tablet-panel" id="tabletPanel">
+  <div class="empty-state" id="tabletEmpty" style="display:none">
+    <div class="es-icon">🔌</div>
+    <div class="es-title">Not connected</div>
+    <div class="es-sub">Connect the Arduino slider to control tablet position and capture measurements.</div>
+    <button class="serial-btn" id="serialBtnEmpty" style="margin-top:6px">Connect</button>
+  </div>
+  <div id="tabletContent">
+    <div class="sec">Tablet Position</div>
+    <div class="slider-panel">
+      <div class="slider-hdr">
+        <span class="slider-hdr-label">Arduino Serial</span>
+        <span class="serial-dot" id="serialDot"></span>
+        <button class="serial-btn" id="serialBtn">Connect</button>
+      </div>
+      <div class="slider-body">
+        <div class="s-pos-row">
+          <span class="s-pos-val" id="sliderPosVal">---</span>
+          <span class="s-pos-unit">cm</span>
+        </div>
+        <div class="s-rail-wrap">
+          <div class="s-rail-track">
+            <div class="s-rail-fill"  id="sRailFill"  style="width:0%"></div>
+            <div class="s-rail-thumb" id="sRailThumb" style="left:0%"></div>
+            <div class="s-rail-tick" style="left:3.8%"   title="125 cm"></div>
+            <div class="s-rail-tick" style="left:37.7%"  title="81 cm"></div>
+            <div class="s-rail-tick" style="left:55.4%"  title="58 cm"></div>
+            <div class="s-rail-tick" style="left:65.4%"  title="45 cm"></div>
+            <div class="s-rail-tick" style="left:80.8%"  title="25 cm (jog min)"></div>
+            <div class="s-rail-tick plate-tip" style="left:94.6%" title="1st plane (7.0 cm)"></div>
+            <div class="s-rail-tick plate-end" style="left:76.2%" title="2nd plane (31.0 cm)"></div>
+          </div>
+          <div class="s-rail-labels">
+            <span>Home 130</span><span>81</span><span>58</span><span>45</span><span>25</span><span>0 cm</span>
+          </div>
+          <div id="sRawLine" class="s-raw-line"></div>
+        </div>
+        <div class="sec" style="margin-top:8px">Move to preset</div>
+        <div class="s-preset-row">
+          <button class="s-preset-btn" id="sPreset45"  data-base="45"  data-cm="45"  disabled>45 cm</button>
+          <button class="s-preset-btn" id="sPreset58"  data-base="58"  data-cm="58"  disabled>58 cm</button>
+          <button class="s-preset-btn" id="sPreset81"  data-base="81"  data-cm="81"  disabled>81 cm</button>
+          <button class="s-preset-btn" id="sPreset130" data-base="130" data-cm="130" disabled>130 cm</button>
+        </div>
+        <div class="sec" style="margin-top:8px">Manual position</div>
+        <div class="s-goto-row">
+          <input type="number" class="s-goto-input" id="sGotoInput" min="0" max="130" step="0.1" placeholder="cm…" disabled>
+          <button class="s-goto-btn" id="sBtnGoto" disabled>Go</button>
+        </div>
+        <div class="sec" style="margin-top:8px">Measurement capture</div>
+        <div class="s-cap-row">
+          <input type="text" class="s-cap-name" id="capNameInput" placeholder="Measurement name (e.g. subject-01 acuity)" maxlength="60" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="s-cap-btns">
+          <button class="s-cap-btn" id="capStartBtn">Start Capture</button>
+          <button class="s-cap-btn" id="capStopBtn"  disabled>Stop Capture</button>
+          <button class="s-cap-btn" id="capExportBtn" disabled>Export CSV</button>
+        </div>
+        <div class="s-cap-status state-idle" id="capStatus" aria-live="polite">
+          <span><span class="cap-dot"></span><span id="capStateText">Idle</span></span>
+          <span id="capCount">0 rows</span>
+        </div>
+        <div class="s-jog-row" style="margin-top:8px">
+          <button class="s-jog-btn" id="sBtnFwd"  disabled title="Move 0.1 cm toward patient (right on rail)">Closer →</button>
+          <button class="s-jog-btn home-jog" id="sBtnHome" disabled>⌂ Home</button>
+          <button class="s-jog-btn estop-btn" id="sBtnEstop" disabled aria-label="Emergency stop">⛔ STOP</button>
+          <button class="s-jog-btn" id="sBtnBwd"  disabled title="Move 0.1 cm toward home (left on rail)">← Farther</button>
+        </div>
+        <div class="s-link-row">
+          <span class="s-link-label">Auto-select distance on move</span>
+          <button class="toggle-sm on" id="sliderLinkToggle"></button>
+        </div>
+        <div class="no-serial-warn" id="noSerialWarn" style="display:none">
+          ⚠ Web Serial requires Chrome or Edge (desktop).
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="bs-backdrop" id="bsBackdrop"></div>
+<div class="bottom-sheet" id="bottomSheet" role="dialog" aria-modal="true" aria-label="Tablet Position">
+  <div class="bs-handle"></div>
+  <div class="bs-head">
+    <span class="bs-title">Tablet Position</span>
+    <button class="bs-close" id="bsClose" aria-label="Close">×</button>
+  </div>
+  <div class="bs-body" id="bsBody"></div>
+</div>
+
 
 <div class="toast" id="toast"></div>
 
@@ -1200,8 +1611,10 @@
   function applyTheme(t) {
     currentTheme = t;
     htmlEl.setAttribute('data-theme', t);
-    document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
-    localStorage.setItem('lcTheme', t);
+    const tb = document.getElementById('themeBtn');
+    tb.textContent = t === 'dark' ? '☀️' : '🌙';
+    tb.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    try { localStorage.setItem('lcTheme', t); } catch (e) {}
   }
   applyTheme(currentTheme);
 
@@ -1225,12 +1638,78 @@
     intervalSec:      2.0,
   };
 
-  let session       = { patient: '', trials: [], startTime: null };
   let trialActive   = false;
   let currentOrient = 0;
   let autoRotTimer  = null;
   let rafHandle     = null;
-  let trialStart    = 0;
+
+  // ══════════════════════════════════════════════════════════
+  // PLANE MODE + LIVE SIZE LINK
+  //
+  //  Physical reference (metal plate coupled to main rod):
+  //    • Plate length:        31 cm
+  //    • Plate center:        31 cm from patient
+  //    • 1st plane (patient-side) → NORMAL   plane = 7  cm
+  //    • 2nd plane (rod-side)     → EXTENDED plane = 31 cm
+  //
+  //  The two planes are exactly plate_length = 31 cm apart.
+  //
+  //  Offsets (relative to the 'extended' reference plane, applied to
+  //  the raw slider cm so the effective test distance reflects where
+  //  the patient's eye is conceptually):
+  //
+  //    planeMode:  'extended' = reference plane (2nd plane, 31 cm)
+  //                           → use raw slider cm as-is  (offset 0)
+  //    planeMode:  'normal'   = 1st plane (7 cm), 24 cm in front of ext
+  //                           → effective cm = raw − 24
+  //
+  //  liveLinkOn: when ON, every POS: from Arduino pushes a fresh
+  //              {distM, angSizeDeg} config to the display so the
+  //              physical C size scales with the slider position
+  //              in real time (maintains user's chosen angular size).
+  // ══════════════════════════════════════════════════════════
+  let planeMode   = 'extended';
+  let liveLinkOn  = true;
+  let sliderPosCm = 130;   // raw slider position, kept in sync with POS: data
+
+  // Plate geometry — change here if the physical plate is ever swapped.
+  //   Reference point       = 0 cm (logical)
+  //   1st plane (patient)   = 7 cm
+  //   2nd plane (rod)       = 31 cm
+  //   Plate length          = 24 cm  (31 − 7)
+  //   Plate center (internal)= 19 cm  (midpoint, NOT shown on dashboard)
+  const PLATE_LENGTH_CM = 24;
+  const PLATE_CENTER_CM = 19;   // (7 + 31) / 2 — kept for math only
+  const PLATE_TIP_CM    = 7;    // 1st plane (patient-side)
+  const PLATE_END_CM    = 31;   // 2nd plane (rod-side)
+
+  // Calibrated rail span (raw cm from patient end). Matches HOME_POSITION_CM
+  // on the Arduino and the manual-position input bounds.
+  const MIN_SLIDER_CM = 0;
+  const MAX_SLIDER_CM = 130;
+
+  // Offset from the 'extended' reference plane.
+  //   normal → full plate length
+  //   (center mode removed from dashboard but kept here as dead code)
+  const PLANE_OFFSET_CM = {
+    extended: 0,                        // raw slider cm as-is
+    center:   PLATE_LENGTH_CM / 2,      // raw − 12 (kept for back-compat)
+    normal:   PLATE_LENGTH_CM,          // raw − 24
+  };
+
+  // Absolute patient positions for the two planes (cm from reference).
+  // Used only for UI labelling and rail ticks — slider math uses offsets.
+  const PLANE_CM = {
+    extended: PLATE_END_CM,    // 31 cm  — 2nd plane
+    normal:   PLATE_TIP_CM,    //  7 cm  — 1st plane
+  };
+
+  // Convert raw slider position (cm from patient) to effective test
+  // distance after applying the active plane offset.
+  function rawCmToEffCm(rawCm) {
+    const off = PLANE_OFFSET_CM[planeMode] || 0;
+    return Math.max(0, rawCm - off);
+  }
 
   // ══════════════════════════════════════════════════════════
   // SOCKET
@@ -1241,6 +1720,10 @@
   const connDot   = document.getElementById('connDot');
   const connLabel = document.getElementById('connLabel');
 
+  socket.on('connect', () => {
+    // Re-register on every (re)connect so the server knows we're a controller
+    socket.emit('register', 'controller');
+  });
   socket.on('status', d => {
     const n = d.displays || 0;
     connDot.className     = 'conn-dot' + (n > 0 ? ' live' : '');
@@ -1250,6 +1733,10 @@
     connDot.className     = 'conn-dot';
     connLabel.textContent = 'Disconnected';
   });
+
+  // NOTE: 'slider_position' listener is attached LATER (after serial state
+  // is initialised) so a position arriving from another tab can't fire
+  // before the rest of the app is ready. See attachSocketHandlers().
 
   // ══════════════════════════════════════════════════════════
   // LIVE PREVIEW
@@ -1270,7 +1757,17 @@
     orientation:      0,
     negativeContrast: false,
     angSizeDeg:       P.angSizeDeg,
+    distM:            P.distM,
   };
+
+  // Cache the smaller box dimension — read on resize, not on every render.
+  // offsetWidth/Height forces a synchronous layout; on a fast Arduino move
+  // (30+ renders/sec) this is the main bottleneck. ResizeObserver fires
+  // once per actual resize, so the cache stays current with zero cost.
+  let previewBoxSize = 0;
+  function refreshPreviewBoxSize() {
+    previewBoxSize = Math.min(previewBox.offsetWidth, previewBox.offsetHeight);
+  }
 
   function renderPreview() {
     const s = previewState;
@@ -1281,14 +1778,19 @@
       ? (s.negativeContrast ? 'NEG' : 'POS') : 'BLANK';
     previewPath.setAttribute('fill', s.negativeContrast ? '#000' : '#fff');
 
-    // Use the smaller dimension so the C always fits inside the box
-    const boxSize = Math.min(previewBox.offsetWidth, previewBox.offsetHeight);
-    if (boxSize === 0) return;   // not painted yet — ResizeObserver will retry
+    if (previewBoxSize === 0) return;   // not painted yet — observer will retry
 
-    // Linear map: ANG_MIN → 10% of box,  ANG_MAX → 92% of box
-    // This makes every slider move clearly visible
-    const t  = (s.angSizeDeg - ANG_MIN) / (ANG_MAX - ANG_MIN);
-    const px = Math.round(boxSize * (0.10 + t * 0.82));
+    // Copy the display's stimulus size: same angular size, scaled to the
+    // preview box using the Boox display as the reference screen so the
+    // mini preview matches the real display in real time.
+    const angRad = s.angSizeDeg * Math.PI / 180;
+    const distM  = s.distM || P.distM || 1.30;
+    const physM  = 2 * distM * Math.tan(angRad / 2);
+    const devPx  = physM * 300 * 39.3701;          // Boox device pixels
+    const cssPx  = devPx / 2;                       // assume dpr ~2
+    const screenH = 936;                            // Boox portrait CSS px height
+    const ratio  = Math.min(1, Math.max(0.02, cssPx / screenH));
+    const px     = Math.max(8, Math.round(previewBoxSize * ratio));
 
     previewSvg.style.width  = px + 'px';
     previewSvg.style.height = px + 'px';
@@ -1305,6 +1807,7 @@
         previewState.orientation      = obj.orientation      ?? previewState.orientation;
         previewState.negativeContrast = obj.negativeContrast ?? false;
         previewState.angSizeDeg       = obj.angSizeDeg       ?? previewState.angSizeDeg;
+        previewState.distM            = obj.distM            ?? previewState.distM;
         break;
       case 'rotate':
         previewState.orientation = obj.orientation;
@@ -1314,16 +1817,18 @@
         break;
       case 'config':
         if (obj.angSizeDeg !== undefined) previewState.angSizeDeg = obj.angSizeDeg;
+        if (obj.distM      !== undefined) previewState.distM      = obj.distM;
         break;
     }
     renderPreview();
   }
 
   // Defer first render until box is painted so offsetWidth > 0
-  requestAnimationFrame(() => renderPreview());
+  requestAnimationFrame(() => { refreshPreviewBoxSize(); renderPreview(); });
 
-  // Re-render on resize so the C always fills correctly
-  new ResizeObserver(() => renderPreview()).observe(previewBox);
+  // On actual resize: refresh the cached size, then re-render once.
+  // ResizeObserver already batches entries, so a single render covers it.
+  new ResizeObserver(() => { refreshPreviewBoxSize(); renderPreview(); }).observe(previewBox);
 
   // ══════════════════════════════════════════════════════════
   // DISTANCE BUTTONS
@@ -1332,7 +1837,7 @@
     return 2 * Math.atan(physM / (2 * distM)) * (180 / Math.PI);
   }
 
-  // (dist-btn click handler is wired inside the serial section below,
+  // (distance-card click handler is wired inside the serial section below,
   //  so it routes through sendCommand() and respects the move lock)
 
   // ══════════════════════════════════════════════════════════
@@ -1345,6 +1850,7 @@
     document.getElementById('angVal').textContent = P.angSizeDeg.toFixed(3) + '°';
     // also keep preview in sync without emitting a command
     previewState.angSizeDeg = P.angSizeDeg;
+    previewState.distM      = P.distM;
     renderPreview();
   }
 
@@ -1379,6 +1885,8 @@
     document.getElementById('iLogmar').textContent  = (logmar >= 0 ? '+' : '') + logmar.toFixed(2);
   }
   updateInfo();
+  // (initial plane-info readout happens from the plate-cell section
+  //  below once the DOM refs are wired up)
 
   // ══════════════════════════════════════════════════════════
   // CONTRAST  (single listener per button — updates P + preview)
@@ -1399,8 +1907,102 @@
   });
 
   // ══════════════════════════════════════════════════════════
+  // TEST DISTANCE — the plate reference cells ARE the selector.
+  // Tap "1st plane" or "2nd plane" to set the active plane.
+  // ══════════════════════════════════════════════════════════
+  const planeInfoEl   = document.getElementById('piEff');
+  const planeDeltaEl  = document.getElementById('piDelta');
+  const refNrmEl      = document.getElementById('refNrm');
+  const refExtEl      = document.getElementById('refExt');
+  const plateCells    = document.querySelectorAll('#plateRef .plate-ref-cell');
+
+  // Paint the static plate reference values once
+  if (refNrmEl) refNrmEl.textContent = PLATE_TIP_CM.toFixed(1) + ' cm';
+  if (refExtEl) refExtEl.textContent = PLATE_END_CM.toFixed(1) + ' cm';
+
+  function setPlaneMode(mode) {
+    if (mode !== 'normal' && mode !== 'extended') return;
+    planeMode = mode;
+    for (const cell of plateCells) {
+      cell.classList.toggle('active', cell.dataset.plane === mode);
+    }
+    // Distance cards: plane 2 keeps the number; plane 1 subtracts the
+    // plane difference (24 cm) from the displayed value.
+    const diff = (mode === 'normal') ? 24 : 0;
+    document.querySelectorAll('.dist-btn').forEach(btn => {
+      const base = parseInt(btn.dataset.base, 10);
+      const baseMm = parseFloat(btn.dataset.baseMm || btn.dataset.mm);
+      const newDist = base - diff;
+      const newMm = (baseMm * newDist / base);
+      btn.dataset.mm = newMm.toFixed(2);
+      const cmEl = btn.querySelector('.d-cm');
+      const mmEl = btn.querySelector('.d-mm');
+      if (cmEl && !isNaN(base)) cmEl.textContent = newDist + ' cm';
+      if (mmEl && !isNaN(newMm)) mmEl.textContent = '\u2300 ' + newMm.toFixed(2) + ' mm';
+    });
+    refreshEffectiveDistance();
+  }
+
+  for (const cell of plateCells) {
+    cell.addEventListener('click', () => setPlaneMode(cell.dataset.plane));
+    // Keyboard a11y — Enter / Space toggles
+    cell.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setPlaneMode(cell.dataset.plane);
+      }
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // LIVE SIZE LINK — push {distM, angSizeDeg} on every POS:
+  // ══════════════════════════════════════════════════════════
+  const liveLinkRow    = document.getElementById('liveLinkRow');
+  const liveLinkToggle = document.getElementById('liveLinkToggle');
+
+  liveLinkRow.addEventListener('click', () => {
+    liveLinkOn = !liveLinkOn;
+    liveLinkRow.className   = 'live-link-row' + (liveLinkOn ? ' on' : '');
+    liveLinkToggle.className = 'toggle-sm' + (liveLinkOn ? ' on' : '');
+    if (liveLinkOn) refreshEffectiveDistance();
+  });
+
+  // Single source of truth: recompute P.distM from the raw slider
+  // position + plane offset, refresh info card / plane readout, and
+  // (when live link is on) push the new config to the display.
+  function refreshEffectiveDistance() {
+    const effCm = rawCmToEffCm(sliderPosCm);
+    P.distM = effCm / 100;
+    previewState.distM = P.distM;
+    updateInfo();
+    updatePlaneInfo();
+    renderPreview();
+    if (liveLinkOn) {
+      cmd({ type: 'config', distM: P.distM, angSizeDeg: P.angSizeDeg });
+    }
+  }
+
+  function updatePlaneInfo() {
+    const effCm = rawCmToEffCm(sliderPosCm);
+    if (planeInfoEl) planeInfoEl.textContent = effCm.toFixed(1);
+    if (planeDeltaEl) {
+      const off = PLANE_OFFSET_CM[planeMode] || 0;
+      if (off > 0) {
+        planeDeltaEl.textContent = `Δ −${off.toFixed(1)} cm plate offset`;
+        planeDeltaEl.style.display = 'inline';
+      } else {
+        planeDeltaEl.style.display = 'none';
+      }
+    }
+  }
+
+  // Paint the initial plane readout now that all refs are wired up.
+  updatePlaneInfo();
+
+  // ══════════════════════════════════════════════════════════
   // ORIENTATION PAD
   // ══════════════════════════════════════════════════════════
+  const ORIENTS  = [0, 90, 180, 270];   // hoisted — was allocated per pick
   const oBtns    = document.querySelectorAll('.o-btn[data-deg]');
   const oRandBtn = document.getElementById('oRandBtn');
 
@@ -1421,7 +2023,7 @@
 
   function pickOrient() {
     return P.randomOrient
-      ? [0, 90, 180, 270][Math.floor(Math.random() * 4)]
+      ? ORIENTS[Math.floor(Math.random() * ORIENTS.length)]
       : P.orientDeg;
   }
 
@@ -1462,11 +2064,13 @@
     autoRotTimer = null;
     rotBadge.classList.remove('on');
     cancelAnimationFrame(rafHandle);
-    document.getElementById('timerBar').style.width = '0%';
+    const tb = document.getElementById('timerBar');
+    if (tb) tb.style.width = '0%';
   }
 
   function animateTimerBar() {
     const bar   = document.getElementById('timerBar');
+    if (!bar) { rafHandle = null; return; }
     const total = P.intervalSec * 1000;
     const t0    = performance.now();
     cancelAnimationFrame(rafHandle);
@@ -1481,16 +2085,15 @@
   // ══════════════════════════════════════════════════════════
   // SHOW / BLANK
   // ══════════════════════════════════════════════════════════
-  document.getElementById('blankBtn').addEventListener('click', () => {
+  function blankStimulus() {
     trialActive = false;
     stopAutoRot();
     cmd({ type: 'blank' });
-  });
+  }
 
-  document.getElementById('showBtn').addEventListener('click', () => {
+  function showStimulus() {
     currentOrient = pickOrient();
     trialActive   = true;
-    trialStart    = Date.now();
     cmd({
       type:             'show',
       distM:            P.distM,
@@ -1499,106 +2102,11 @@
       negativeContrast: P.negativeContrast,
     });
     if (P.autoRotate) startAutoRot();
-  });
+  }
 
   // ══════════════════════════════════════════════════════════
   // RECORD RESULT
   // ══════════════════════════════════════════════════════════
-  function recordResult(correct) {
-    if (!trialActive) { showToast('No active trial'); return; }
-    trialActive = false;
-    stopAutoRot();
-    const gapArcmin = (P.angSizeDeg / 5) * 60;
-    const trial = {
-      n:          session.trials.length + 1,
-      distM:      P.distM,
-      angSizeDeg: P.angSizeDeg,
-      gapArcmin,
-      orient:     currentOrient,
-      negative:   P.negativeContrast,
-      correct,
-      rt:         Date.now() - trialStart,
-      timestamp:  Date.now(),
-    };
-    session.trials.push(trial);
-    prependRow(trial);
-    updateScore();
-    cmd({ type: 'blank' });
-  }
-  document.getElementById('okBtn').addEventListener('click',   () => recordResult(true));
-  document.getElementById('failBtn').addEventListener('click', () => recordResult(false));
-
-  // ══════════════════════════════════════════════════════════
-  // TRIAL LOG TABLE
-  // ══════════════════════════════════════════════════════════
-  const ARROW = { 0:'→', 90:'↓', 180:'←', 270:'↑' };
-
-  function prependRow(t) {
-    const tbody = document.getElementById('logBody');
-    const ph    = tbody.querySelector('.empty-row');
-    if (ph) ph.remove();
-    const tr = document.createElement('tr');
-    tr.className = t.correct ? 'ok' : 'fail';
-    tr.innerHTML = `
-      <td>${t.n}</td>
-      <td>${(t.distM * 100).toFixed(2)} cm</td>
-      <td>${t.angSizeDeg.toFixed(3)}°</td>
-      <td>${t.gapArcmin.toFixed(2)}′</td>
-      <td>${ARROW[t.orient] ?? t.orient + '°'}</td>
-      <td>${t.negative ? 'Neg' : 'Pos'}</td>
-      <td class="res">${t.correct ? '✓' : '✗'}</td>
-    `;
-    tbody.insertBefore(tr, tbody.firstChild);
-  }
-
-  document.getElementById('clearLogBtn').addEventListener('click', () => {
-    session.trials = [];
-    trialActive    = false;
-    stopAutoRot();
-    document.getElementById('logBody').innerHTML =
-      `<tr class="empty-row"><td colspan="7">No trials yet</td></tr>`;
-    updateScore();
-  });
-
-  function updateScore() {
-    const t = session.trials;
-    if (!t.length) { document.getElementById('scoreTxt').textContent = 'No trials yet'; return; }
-    const ok  = t.filter(x => x.correct).length;
-    const pct = Math.round(ok / t.length * 100);
-    document.getElementById('scoreTxt').innerHTML =
-      `<strong>${ok}/${t.length}</strong> correct &nbsp;·&nbsp; <strong>${pct}%</strong> &nbsp;·&nbsp; last: ${t[t.length-1].gapArcmin.toFixed(2)}′`;
-  }
-
-  // ══════════════════════════════════════════════════════════
-  // SESSION SAVE
-  // ══════════════════════════════════════════════════════════
-  document.getElementById('newSessBtn').addEventListener('click', () => {
-    if (session.trials.length && !confirm('Clear current session?')) return;
-    session = { patient: document.getElementById('patientInput').value, trials: [], startTime: Date.now() };
-    document.getElementById('logBody').innerHTML =
-      `<tr class="empty-row"><td colspan="7">No trials yet</td></tr>`;
-    updateScore();
-    showToast('New session started');
-  });
-
-  document.getElementById('saveBtn').addEventListener('click', async () => {
-    if (!session.trials.length) { showToast('No trials to save'); return; }
-    const payload = {
-      patient:   document.getElementById('patientInput').value || 'Unknown',
-      trials:    session.trials,
-      timestamp: Date.now(),
-    };
-    try {
-      const r = await fetch('/api/save-session', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
-      });
-      const d = await r.json();
-      showToast(`Saved: ${d.filename}`);
-    } catch { showToast('Save failed'); }
-  });
-
   // ══════════════════════════════════════════════════════════
   // TOAST
   // ══════════════════════════════════════════════════════════
@@ -1616,10 +2124,8 @@
   // ══════════════════════════════════════════════════════════
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
-    if      (e.key === ' ')         { e.preventDefault(); document.getElementById('showBtn').click(); }
-    else if (e.key === 'b')         document.getElementById('blankBtn').click();
-    else if (e.key === 'c')         document.getElementById('okBtn').click();
-    else if (e.key === 'x')         document.getElementById('failBtn').click();
+    if      (e.key === ' ')         { e.preventDefault(); showStimulus(); }
+    else if (e.key === 'b')         blankStimulus();
     else if (e.key === 'd')         document.getElementById('themeBtn').click();
     else if (e.key === 'ArrowUp')   {
       e.preventDefault();
@@ -1647,7 +2153,7 @@
   //     after position settles — never mid-move.
   //  4. Rail thumb updates in real-time from every POS:.
   //  5. HOME has a long timeout (30s) since it traverses full rail.
-  //  6. All entry points (dist-btn, preset-btn, goto, jog, home)
+  //  6. All entry points (preset-btn, goto, jog, home)
   //     go through sendCommand() — single gated path.
   // ══════════════════════════════════════════════════════════
 
@@ -1658,10 +2164,241 @@
     { cm: 125, distM: 1.30, mm: 18.91 },
     { cm: 130, distM: 1.30, mm: 18.91 },
   ];
+  // SLIDER_PRESETS[].cm is authored against the 2nd plane (the reference
+  // plane, offset 0). Per spec, switching to Plane 1 subtracts the
+  // active plane's offset from the Plane 2 preset value. Driven off
+  // PLANE_OFFSET_CM rather than a hardcoded 24 so re-tuning the plate
+  // only needs a single edit.
+  const PLANE_PRESET_REF = 'extended';   // plane the preset cm values belong to
+
+  function presetRawCm(presetCm) {
+    const refOff = PLANE_OFFSET_CM[PLANE_PRESET_REF] || 0;
+    const curOff = PLANE_OFFSET_CM[planeMode] || 0;
+    const raw    = presetCm - (curOff - refOff);
+    // Never command outside the rail's calibrated span.
+    return Math.min(MAX_SLIDER_CM, Math.max(MIN_SLIDER_CM, raw));
+  }
+
   const SNAP_TOLERANCE_CM = 4;
   const SETTLE_MS         = 400;  // position stable → move complete
   const TIMEOUT_GOTO_MS   = 12000; // max for a full-rail GOTO
   const TIMEOUT_HOME_MS   = 30000; // max for HOME (full traverse + switch search)
+
+  // ══════════════════════════════════════════════════════════
+  // MEASUREMENT CAPTURE + CSV EXPORT
+  // ══════════════════════════════════════════════════════════
+  //  Samples every 0.5 cm of *effective* travel distance so the
+  //  sampling grid stays uniform no matter which plane is active.
+  //  Raw stepper cm is stored alongside so rounding never destroys
+  //  the underlying value.
+  const CAPTURE_STEP_CM  = 0.5;
+  const CAPTURE_EPS      = 0.02;   // dead-band: ignore sub-step jitter
+
+  // captureState: 'idle' | 'capturing' | 'ready'
+  let captureState   = 'idle';
+  let captureRows    = [];
+  let capLastEffCm   = null;   // last sampled effective distance
+  let capDirSign     = 0;      // +1 moving up in cm, -1 moving down, 0 unknown
+  let capPlane       = 'extended'; // plane the grid was seeded on (mid-capture switch guard)
+
+  const capNameInput  = document.getElementById('capNameInput');
+  const capStartBtn   = document.getElementById('capStartBtn');
+  const capStopBtn    = document.getElementById('capStopBtn');
+  const capExportBtn  = document.getElementById('capExportBtn');
+  const capStatusEl   = document.getElementById('capStatus');
+  const capStateText  = document.getElementById('capStateText');
+  const capCountEl    = document.getElementById('capCount');
+
+  // Format a Date as YYYY-MM-DD HH:mm:ss.SSS (acquisition time, local).
+  function fmtStamp(d) {
+    const p = (n, w = 2) => String(n).padStart(w, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
+           `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.` +
+           `${p(d.getMilliseconds(), 3)}`;
+  }
+  // Filename-safe variant: name_YYYY-MM-DD_HH-MM-SS
+  function fmtStampFile(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_` +
+           `${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+  }
+  // Strip only characters that are genuinely illegal in filenames
+  // (reserved on Windows/macOS, or a path separator). Hyphens and dots are
+  // legal and must survive -- "subject-01" has to stay "subject-01".
+  function sanitizeName(s) {
+    return (s || '')
+      .replace(/[\\/:*?"<>|]/g, '_')   // reserved chars + path separators
+      .replace(/[\x00-\x1f]/g, '')    // control chars
+      .replace(/\s+/g, '_')            // spaces -> underscore (tidy, still valid)
+      .replace(/^\.+/, '_')            // no leading dots (hidden files / "..")
+      .replace(/_{2,}/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 60) || 'measurement';
+  }
+
+  // Keep exported filenames unique for the lifetime of the page, so two
+  // exports inside the same second can never clobber each other.
+  const usedFilenames = new Set();
+  function uniqueFilename(base) {
+    if (!usedFilenames.has(base)) { usedFilenames.add(base); return base; }
+    let n = 2, cand;
+    do { cand = base.replace(/\.csv$/i, '_' + n + '.csv'); n++; }
+    while (usedFilenames.has(cand));
+    usedFilenames.add(cand);
+    return cand;
+  }
+
+  function updateCaptureUI() {
+    const s = captureState;
+    capStatusEl.className = 's-cap-status state-' + s;
+    capStateText.textContent =
+      s === 'capturing' ? 'Capturing…' : s === 'ready' ? 'Ready to export' : 'Idle';
+    capCountEl.textContent = captureRows.length + ' row' + (captureRows.length === 1 ? '' : 's');
+    capStartBtn.disabled  = (s !== 'idle');
+    capStopBtn.disabled   = (s !== 'capturing');
+    capExportBtn.disabled = (s !== 'ready' || captureRows.length === 0);
+    capStartBtn.classList.toggle('rec-active', s === 'capturing');
+  }
+
+  // Emit every 0.5 cm grid point the rail crossed since the last update.
+  // Called on each confirmed position change.
+  function maybeCaptureSample() {
+    if (captureState !== 'capturing') return;
+    const rawCm = sliderPosCm;
+    const off   = PLANE_OFFSET_CM[planeMode] || 0;
+    const effCm = rawCmToEffCm(rawCm);   // active-plane distance
+
+    // ── Plane switched mid-capture ──────────────────────────────
+    // The effective-distance frame itself moved by the plate length, so the
+    // next delta would look like a huge bogus jump. Re-base instead.
+    if (capPlane !== planeMode) {
+      capPlane    = planeMode;
+      capLastEffCm = effCm;
+      return;
+    }
+
+    if (capLastEffCm === null) {
+      capLastEffCm = effCm;              // first point establishes the grid
+      return;
+    }
+
+    const delta = effCm - capLastEffCm;
+    if (Math.abs(delta) < CAPTURE_EPS) return;
+
+    const steps = Math.floor(Math.abs(delta) / CAPTURE_STEP_CM);
+    if (steps < 1) return;
+
+    const prev = capLastEffCm;
+    const sign = Math.sign(delta);
+
+    // A reversal is still real traversal. Adopt the new direction and record
+    // it — the previous version returned here WITHOUT updating capDirSign,
+    // so every later sample kept mismatching and capture went permanently
+    // deaf after the first direction change.
+    capDirSign   = sign;
+    capLastEffCm = effCm;
+
+    // One POS update can span many steps (a 20 cm GOTO arrives as a single
+    // jump). Emit one row per crossed grid point so the 0.5 cm sampling
+    // interval is honoured instead of collapsing to a single row.
+    const stamp    = fmtStamp(new Date());   // observed now, not at export
+    const name     = capNameInput.value.trim() || 'measurement';
+    const planeLbl = planeMode === 'normal' ? '1st' : '2nd';
+
+    for (let i = 1; i <= steps; i++) {
+      const effAt = prev + sign * i * CAPTURE_STEP_CM;
+      captureRows.push({
+        ts:          stamp,
+        name,
+        distCm:      Math.round(effAt * 2) / 2,           // 0.5 cm resolution
+        stepperCm:   Math.round((effAt + off) * 1000) / 1000,  // raw, full precision
+        stimulusMm:  (P && P.angSizeDeg)
+                       ? Math.round(stimulusMmFromAng(P.angSizeDeg, effAt) * 100) / 100
+                       : 0,
+        plane:       planeLbl,
+      });
+    }
+    updateCaptureUI();
+  }
+
+  // Convert an angular size + distance back to the physical ring size (mm).
+  function stimulusMmFromAng(angDeg, distCm) {
+    const rad = (angDeg * Math.PI) / 180;
+    return (rad * (distCm / 100)) * 1000;
+  }
+
+  capStartBtn.addEventListener('click', () => {
+    if (captureState !== 'idle') return;          // no duplicate sessions
+    const nm = capNameInput.value.trim();
+    if (!nm) showToast('No name given — using "measurement"');
+    captureRows    = [];
+    capDirSign     = 0;
+    captureState   = 'capturing';
+    // Seed the grid AND the plane at the current position, so the first
+    // move is counted and a later plane switch is detected rather than
+    // logged as a bogus full-plate jump.
+    capPlane    = planeMode;
+    capLastEffCm = rawCmToEffCm(sliderPosCm);
+    updateCaptureUI();
+    showToast('Capture started');
+  });
+
+  capStopBtn.addEventListener('click', () => {
+    if (captureState !== 'capturing') return;
+    captureState = 'ready';
+    updateCaptureUI();
+    showToast(captureRows.length
+      ? `Capture stopped — ${captureRows.length} rows`
+      : 'Capture stopped — no movement sampled');
+  });
+
+  // ── CSV export ─────────────────────────────────────────────
+  // Plain RFC-4180 quoting.
+  function csvEscape(v) {
+    const s = String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  // CSV/formula injection guard for FREE TEXT only. A cell starting with
+  // = + - @ is executed as a formula by Excel/LibreOffice/Sheets, so the
+  // user-supplied measurement name is neutralised. Numbers and timestamps
+  // must NOT go through this or they turn into text cells.
+  function csvSafeText(v) {
+    let s = String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return csvEscape(s);
+  }
+
+  capExportBtn.addEventListener('click', () => {
+    if (captureState !== 'ready' || captureRows.length === 0) return;
+    const name = sanitizeName(capNameInput.value.trim()) || 'measurement';
+    const stamp = fmtStampFile(new Date());
+    // Unique suffix guarantees we never clobber a previous run.
+    const filename = uniqueFilename(`${name}_${stamp}.csv`);
+
+    const header = ['timestamp', 'measurement_name', 'distance_cm',
+                    'stepper_position_cm', 'stimulus_size_mm', 'plane'];
+    const lines = [header.join(',')];
+    for (const r of captureRows) {
+      lines.push([csvEscape(r.ts), csvSafeText(r.name),
+                  csvEscape(r.distCm), csvEscape(r.stepperCm),
+                  csvEscape(r.stimulusMm), csvEscape(r.plane)].join(','));
+    }
+    // BOM keeps Excel happy with UTF-8; CRLF matches Windows CSV conventions.
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'],
+                          { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Exported ${captureRows.length} rows → ${filename}`);
+  });
+
+  updateCaptureUI();
   const TIMEOUT_JOG_MS    = 2000;  // max for a 0.1cm jog
 
   let serialPort      = null;
@@ -1673,21 +2410,49 @@
 
   // Move state
   let movePending     = false;
+  let estopActive     = false;
   let settleTimer     = null;   // fires when position stops changing
   let safetyTimer     = null;   // fires if Arduino never finishes
   let lastCmdType     = null;   // 'jog' | 'goto' | 'home' | 'status'
 
-  // ── Element refs ─────────────────────────────────────────
+
+  // rAF throttles — coalesce per-frame bursts
+  let configPushScheduled     = false;
+  let sliderBroadcastScheduled = false;
+  let lastBroadcastCm         = null;
+
+  // Continuous-jog hold state
+  // jogHoldTimer !== null  ⇒ a jog button is currently being held
+  //                         (also enables the lock-bypass in sendCommand)
+  let jogHoldTimer = null;
+  let jogHoldCmd   = null;
+  const JOG_HOLD_MS = 80;
+
+  // ── Element refs (cached — these are read on every POS: update) ──
   const sBtnFwd    = document.getElementById('sBtnFwd');
   const sBtnBwd    = document.getElementById('sBtnBwd');
   const sBtnHome   = document.getElementById('sBtnHome');
   const sBtnEstop  = document.getElementById('sBtnEstop');
   const sBtnGoto   = document.getElementById('sBtnGoto');
   const sGotoInput = document.getElementById('sGotoInput');
+  const sPosVal    = document.getElementById('sliderPosVal');
+  const sRailFill  = document.getElementById('sRailFill');
+  const sRailThumb = document.getElementById('sRailThumb');
+  const sRawLineEl = document.getElementById('sRawLine');
+  // Preset buttons as live arrays (NOT nodeLists) so we can iterate fast
+  const sPresetBtns = Array.from(document.querySelectorAll('.s-preset-btn'));
+  const distBtns    = Array.from(document.querySelectorAll('.dist-btn'));
 
   // ── Control IDs managed by the lock ──────────────────────
+  // Dist-btns included: clicking one mid-move updates the UI but the
+  // GOTO is silently dropped by sendCommand's lock check, which is
+  // confusing. Disabling them keeps UI and slider in sync.
+  // sBtnFwd / sBtnBwd are INTENTIONALLY excluded: if the user is
+  // currently holding a jog button, the lock fires on the first tick
+  // and would visually disable the button they're still pressing. We
+  // want the held button to keep its .holding class and not look dead.
   const LOCKABLE = [
-    'sBtnFwd','sBtnBwd','sBtnHome','sBtnGoto',
+    'sBtnHome','sBtnGoto',
     'sGotoInput','sPreset45','sPreset58','sPreset81','sPreset130'
   ];
   // sBtnEstop intentionally excluded — stays active during moves for emergency use
@@ -1699,32 +2464,42 @@
       const el = document.getElementById(id);
       if (el) el.disabled = true;
     });
-    document.getElementById('sliderPosVal').style.opacity = '0.45';
+    // Disable the distance presets so the active marker stays in sync
+    distBtns.forEach(b => b.disabled = true);
+    sPosVal.style.opacity = '0.45';
   }
 
   function unlock() {
+    // Cancel any in-progress jog hold first — every code path that
+    // releases the lock (settle done, ESTOP, write error, safety
+    // timeout, serial disconnect) should also stop the hold interval.
+    stopJogHold();
     movePending = false;
     clearTimeout(settleTimer);
     clearTimeout(safetyTimer);
     settleTimer = null;
     safetyTimer = null;
     lastCmdType = null;
+    sPosVal.style.opacity = '1';
     if (!serialConnected) return;
     LOCKABLE.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.disabled = false;
     });
-    document.getElementById('sliderPosVal').style.opacity = '1';
+    distBtns.forEach(b => b.disabled = false);
   }
 
   // Called when position is confirmed stable (settle timer fired)
   function onMoveComplete(cm) {
     unlock();
+    // During auto-mode operations (homing, centering, oscillating) we
+    // must NOT snap a distance preset — the user is in a different flow
+    // and the auto UI owns the lock / button state.
     // Snap angular size to matching preset — only after full stop
     if (sliderLinkOn) {
       let best = null, bestDist = Infinity;
       for (const p of SLIDER_PRESETS) {
-        const d = Math.abs(p.cm - cm);
+        const d = Math.abs(presetRawCm(p.cm) - cm);
         if (d < bestDist) { bestDist = d; best = p; }
       }
       if (best && bestDist <= SNAP_TOLERANCE_CM) applyDistancePreset(best);
@@ -1735,8 +2510,25 @@
   async function sendCommand(cmdStr, type = 'goto') {
     if (!serialConnected || !serialWriter) return;
 
-    // Allow ESTOP even when a move is pending
-    if (movePending && !cmdStr.startsWith('ESTOP')) return;
+    const isEstop = cmdStr.startsWith('ESTOP');
+    // Continuous-jog hold: bypass the move lock for jog commands so
+    // each 80 ms tick gets through while the button is held.
+    // ESTOP always bypasses regardless.
+    if (movePending && !isEstop && !(type === 'jog' && jogHoldTimer)) return;
+
+    // ESTOP is a hard interrupt — send it, clear the lock, and let the
+    // user recover immediately. We do NOT engage the lock or the safety
+    // timer for ESTOP, otherwise the user is stuck for up to 30s.
+    if (isEstop) {
+      try {
+        await serialWriter.write(cmdStr + '\n');
+      } catch(e) {
+        showToast('Serial write error');
+      }
+      unlock();
+      showToast('🛑 ESTOP — motor halted');
+      return;
+    }
 
     lock();
     lastCmdType = type;
@@ -1758,17 +2550,59 @@
     }
   }
 
-  // ── Jog buttons — one click = one 0.1cm step ─────────────
-  sBtnFwd.addEventListener('click', () => sendCommand('JOG_FWD', 'jog'));
-  sBtnBwd.addEventListener('click', () => sendCommand('JOG_BWD', 'jog'));
-  sBtnFwd.addEventListener('touchend', e => { e.preventDefault(); sendCommand('JOG_FWD', 'jog'); });
-  sBtnBwd.addEventListener('touchend', e => { e.preventDefault(); sendCommand('JOG_BWD', 'jog'); });
+  // ── Jog buttons — tap = one 0.1cm step, HOLD = continuous ──
+  // pointerdown starts the hold: first jog fires immediately, then
+  // a 80 ms interval keeps sending while pressed. pointerup,
+  // pointercancel, pointerleave, and lostpointercapture all stop it
+  // so the user can drag off the button to abort cleanly. The .holding
+  // class gives visual feedback.
+  // The sendCommand lock bypass (see above) lets each tick get through
+  // without waiting for the settle timer.
+  function startJogHold(cmd, btn) {
+    if (jogHoldTimer) return;          // already holding one direction
+    jogHoldCmd = cmd;
+    // CRITICAL: set jogHoldTimer BEFORE the first sendCommand so the
+    // bypass check in sendCommand sees the hold as active. Otherwise
+    // if a move is already pending (e.g. GOTO settling), the very
+    // first jog tick would be blocked by the lock.
+    jogHoldTimer = setInterval(() => sendCommand(cmd, 'jog'), JOG_HOLD_MS);
+    sendCommand(cmd, 'jog');           // first step fires right away
+    btn.classList.add('holding');
+  }
+  function stopJogHold(btn) {
+    if (!jogHoldTimer) return;
+    clearInterval(jogHoldTimer);
+    jogHoldTimer = null;
+    jogHoldCmd   = null;
+    // Remove .holding from both buttons (in case pointer left the held one)
+    sBtnFwd.classList.remove('holding');
+    sBtnBwd.classList.remove('holding');
+  }
+
+  function bindJogHold(btn, cmd) {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      startJogHold(cmd, btn);
+    });
+    btn.addEventListener('pointerup',         () => stopJogHold(btn));
+    btn.addEventListener('pointercancel',     () => stopJogHold(btn));
+    btn.addEventListener('pointerleave',      () => stopJogHold(btn));
+    btn.addEventListener('lostpointercapture',() => stopJogHold(btn));
+  }
+  bindJogHold(sBtnFwd, 'JOG_FWD');
+  bindJogHold(sBtnBwd, 'JOG_BWD');
 
   // ── Home ──────────────────────────────────────────────────
   sBtnHome.addEventListener('click', () => sendCommand('HOME', 'home'));
 
   // ── ESTOP button
-  sBtnEstop.addEventListener('click', () => sendCommand('ESTOP', 'estop'));
+  sBtnEstop.addEventListener('click', () => {
+    if (estopActive) {
+      sendCommand('ESTOP_CLEAR', 'estop_clear');
+    } else {
+      sendCommand('ESTOP', 'estop');
+    }
+  });
 
   // ── Manual GOTO input ────────────────────────────────────
   sGotoInput.addEventListener('focus', () => { inputFocused = true; });
@@ -1789,7 +2623,9 @@
   // ── Slider preset buttons ────────────────────────────────
   document.querySelectorAll('.s-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      sendCommand('GOTO ' + parseFloat(btn.dataset.cm).toFixed(1), 'goto');
+      // Shift the authored (Plane 2) target by the active plane offset.
+      const raw = presetRawCm(parseFloat(btn.dataset.cm));
+      sendCommand('GOTO ' + raw.toFixed(1), 'goto');
     });
   });
 
@@ -1797,24 +2633,52 @@
   // Replaces the old sliderSend() call that bypassed the lock
   const DIST_TO_CM = { '0.45': 45, '0.58': 58, '0.81': 81, '1.30': 130 };
 
-  document.querySelectorAll('.dist-btn').forEach(btn => {
+  for (const btn of distBtns) {
     btn.addEventListener('click', () => {
       // Always update angular size immediately (visual only, no Arduino)
-      document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('active'));
+      for (const b of distBtns) b.classList.remove('active');
       btn.classList.add('active');
-      P.distM      = +btn.dataset.dist;
+      // Apply plate-cell offset so the reported distance matches the
+      // effective test distance (raw − 24 cm in 'normal' mode).
+      const rawDistM = +btn.dataset.dist;
+      P.distM      = rawCmToEffCm(rawDistM * 100) / 100;
       P.angSizeDeg = calcAngDeg(P.distM, +btn.dataset.mm / 1000);
+      sliderPosCm  = rawDistM * 100;
+      updateSliderUI(sliderPosCm);
       syncAngSlider();
       updateInfo();
+      updatePlaneInfo();
       cmd({ type: 'config', distM: P.distM, angSizeDeg: P.angSizeDeg });
 
-      // Move Arduino through locked path
+      // Move Arduino through locked path (slider GOTO uses RAW distance
+      // — that's where the physical tablet needs to be).
       if (serialConnected) {
         const cm = DIST_TO_CM[btn.dataset.dist];
         if (cm !== undefined) sendCommand('GOTO ' + cm.toFixed(1), 'goto');
       }
     });
-  });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // AUTO RAIL — endstop homing, center, oscillation
+  //
+  // Protocol (controller → Arduino):
+  //   AUTO_HOME      start full homing sequence (finds both endstops)
+  //   GOTO X         (existing) used to move to calculated center
+  //   OSCILLATE      start back-and-forth between min and max
+  //   STOP_AUTO      stop oscillation (softer than ESTOP)
+  //
+  // Protocol (Arduino → controller):
+  //   ENDSTOP LEFT   left endstop triggered; controller records sliderPosCm
+  //   ENDSTOP RIGHT  right endstop triggered; controller records sliderPosCm
+  //   HOMED [MIN=a MAX=b]  homing complete; controller parses bounds if present
+  //   AT_CENTER      arrived at center
+  //   AUTO_STOPPED   auto-mode finished/cancelled by Arduino
+  //
+  // The center is always computed as (min + max) / 2. Bounds are taken
+  // either from the HOMED message (preferred) or inferred from each
+  // ENDSTOP + the slider position at that instant.
+  // ══════════════════════════════════════════════════════════
 
   // ── No Web Serial warning ─────────────────────────────────
   if (!('serial' in navigator)) {
@@ -1846,16 +2710,31 @@
       setTimeout(() => sendCommand('STATUS', 'status'), 600);
     } catch(e) {
       showToast('Serial: ' + e.message);
+      // If we got far enough to open the port but failed afterwards,
+      // clean up the half-initialised state so we don't leak.
+      try {
+        if (serialWriter) { await serialWriter.close().catch(()=>{}); serialWriter = null; }
+        if (serialPort)   { await serialPort.close().catch(()=>{});   serialPort   = null; }
+      } catch {}
+      setSerialConnected(false);
     }
   }
 
   async function serialDisconnect() {
+    stopJogHold(); // cancel any in-progress jog hold
     unlock(); // clear all timers and state
     try {
       if (serialReader) { await serialReader.cancel(); serialReader = null; }
       if (serialWriter) { await serialWriter.close();  serialWriter = null; }
       if (serialPort)   { await serialPort.close();    serialPort   = null; }
     } catch(e) {}
+    // Drop the moving-state halo so the thumb doesn't stay pulsing
+    // after the rail has gone silent.
+    sRailThumb.classList.remove('moving');
+    sRailFill.classList.remove('moving');
+    clearTimeout(movingClearTmr);
+    movingClearTmr = null;
+    lastSliderCm = null;
     setSerialConnected(false);
   }
 
@@ -1885,12 +2764,11 @@
 
   // ── Incoming serial lines ─────────────────────────────────
   function handleSerialLine(line) {
-    const dbg = document.getElementById('sRawLine');
-    if (dbg) dbg.textContent = line.length > 50 ? line.slice(0,50)+'…' : line;
+    if (sRawLineEl) sRawLineEl.textContent = line.length > 50 ? line.slice(0,50)+'…' : line;
 
-    // Primary: "POS:45.0"
+    // ── Position update ("POS:45.0" or legacy "newCM=45.0") ──
     let m = line.match(/^POS:([\d.]+)/);
-    if (!m) m = line.match(/(?:new|current)CM=([\d.]+)/i); // legacy fallback
+    if (!m) m = line.match(/(?:new|current)CM=([\d.]+)/i);
     if (!m) return;
 
     const cm = parseFloat(m[1]);
@@ -1898,7 +2776,17 @@
 
     // Always update rail thumb in real-time
     updateSliderUI(cm);
-    socket.emit('slider_position', { cm });
+
+    // Broadcast to other tabs — coalesce to one emission per frame so we
+    // never flood the socket during a fast move (Arduino can send 30+/s)
+    if (!sliderBroadcastScheduled) {
+      sliderBroadcastScheduled = true;
+      requestAnimationFrame(() => {
+        sliderBroadcastScheduled = false;
+        if (lastBroadcastCm !== null) socket.emit('slider_position', { cm: lastBroadcastCm });
+      });
+    }
+    lastBroadcastCm = cm;
 
     // Settle detection: restart timer on every POS: received.
     // When timer fires without interruption = position is stable = move done.
@@ -1925,54 +2813,154 @@
     }
   });
 
-  // ── Rail UI update (real-time, called on every POS:) ──────
-  function updateSliderUI(cm) {
-    const posEl   = document.getElementById('sliderPosVal');
-    const fillEl  = document.getElementById('sRailFill');
-    const thumbEl = document.getElementById('sRailThumb');
+  // ── Live-link config push (rAF-throttled) ─────────────────
+  // Without this, a fast Arduino move (30+ POS:/s) would flood the
+  // display with config commands. Now: at most one config emit per frame.
+  function scheduleConfigPush() {
+    if (configPushScheduled) return;
+    configPushScheduled = true;
+    requestAnimationFrame(() => {
+      configPushScheduled = false;
+      cmd({ type: 'config', distM: P.distM, angSizeDeg: P.angSizeDeg });
+    });
+  }
 
+  // ── Rail UI update (real-time, called on every POS:) ──────
+  // ── Slider-UI animation state ─────────────────────────────────
+  // displayValue: what the cm readout currently shows (smoothly chases
+  //               the raw cm reported by Arduino)
+  // displayTarget: latest raw cm; the animation loop eases displayValue
+  //                toward this each frame
+  let displayValue  = 0;
+  let displayTarget = 0;
+  let displayRaf    = null;
+
+  // lastSliderCm + 300 ms quiet window = "rail is moving" indicator.
+  // Used to toggle .moving on the thumb + fill (pulse + shimmer CSS).
+  let lastSliderCm   = null;
+  let movingClearTmr = null;
+  const MOVING_THRESHOLD_CM = 0.05;
+  const MOVING_QUIET_MS     = 280;
+
+  function noteMovement(cm) {
+    if (lastSliderCm === null) { lastSliderCm = cm; return; }
+    if (Math.abs(cm - lastSliderCm) > MOVING_THRESHOLD_CM) {
+      sRailThumb.classList.add('moving');
+      sRailFill.classList.add('moving');
+      clearTimeout(movingClearTmr);
+      movingClearTmr = setTimeout(() => {
+        sRailThumb.classList.remove('moving');
+        sRailFill.classList.remove('moving');
+      }, MOVING_QUIET_MS);
+    }
+    lastSliderCm = cm;
+  }
+
+  // rAF loop that interpolates displayValue → displayTarget with ease-out.
+  // Stops itself once we're within 0.005 cm of the target so it costs
+  // nothing while the rail is idle.
+  function animateSliderDisplay() {
+    if (displayRaf) return;
+    const tick = () => {
+      const diff = displayTarget - displayValue;
+      if (Math.abs(diff) < 0.005) {
+        displayValue = displayTarget;
+        sPosVal.textContent = displayValue.toFixed(2);
+        displayRaf = null;
+        return;
+      }
+      // ease-out factor 0.28 → ~95% of the gap closed in 10 frames
+      displayValue += diff * 0.28;
+      sPosVal.textContent = displayValue.toFixed(2);
+      displayRaf = requestAnimationFrame(tick);
+    };
+    displayRaf = requestAnimationFrame(tick);
+  }
+
+  function updateSliderUI(cm) {
     if (cm === null || cm === undefined) {
-      posEl.textContent   = '---';
-      posEl.style.opacity = '1';
-      fillEl.style.width  = '0%';
-      thumbEl.style.left  = '0%';
+      sPosVal.textContent   = '---';
+      sPosVal.style.opacity = '1';
+      sRailFill.style.width = '0%';
+      sRailThumb.style.left = '0%';
+      sRailThumb.classList.remove('moving');
+      sRailFill.classList.remove('moving');
+      displayValue = displayTarget = 0;
       if (!inputFocused) sGotoInput.value = '';
-      document.querySelectorAll('.s-preset-btn').forEach(b => b.classList.remove('active'));
+      for (const b of sPresetBtns) b.classList.remove('active');
+      sliderPosCm = 130;
+      updatePlaneInfo();
       return;
     }
 
-    posEl.textContent = cm.toFixed(2);
-    // home=130cm → LEFT(0%),  patient=0cm → RIGHT(100%)
-    const pct = Math.min(100, Math.max(0, ((130 - cm) / 130) * 100));
-    fillEl.style.width = pct + '%';
-    thumbEl.style.left = pct + '%';
+    // Smooth cm readout — chases the latest reported cm via rAF
+    displayTarget = cm;
+    animateSliderDisplay();
+
+    // home=MAX → LEFT(0%),  patient=0cm → RIGHT(100%)
+    const span = MAX_SLIDER_CM - MIN_SLIDER_CM;
+    const pct = Math.min(100, Math.max(0,
+      ((MAX_SLIDER_CM - cm) / span) * 100));
+    sRailFill.style.width = pct + '%';
+    sRailThumb.style.left = pct + '%';
+
+    // Toggle .moving on the thumb/fill if the rail is actively moving
+    noteMovement(cm);
 
     if (!inputFocused) sGotoInput.value = cm.toFixed(2);
 
-    document.querySelectorAll('.s-preset-btn').forEach(btn => {
-      btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.cm) - cm) <= 2);
-    });
+    // Preset highlight: iterate cached array (no querySelectorAll)
+    for (const btn of sPresetBtns) {
+      btn.classList.toggle('active',
+        Math.abs(presetRawCm(parseFloat(btn.dataset.cm)) - cm) <= 2);
+    }
+
+    // ── Feature 1: Live Size Link ────────────────────────────
+    // Keep raw position, refresh the plane readout, and (if the user
+    // has the link on) push the new effective distance to the display
+    // so the C physical size scales continuously with the slider.
+    sliderPosCm = cm;
+    updatePlaneInfo();
+    // Sample the measurement grid on every confirmed position update.
+    maybeCaptureSample();
+    if (liveLinkOn) {
+      const effDistM = rawCmToEffCm(cm) / 100;
+      // Skip redundant work if the effective distance hasn't changed
+      // by at least 0.5 mm. Push is rAF-throttled above.
+      if (Math.abs(effDistM - P.distM) >= 0.0005) {
+        P.distM = effDistM;
+        previewState.distM = P.distM;
+        updateInfo();
+        renderPreview();
+        scheduleConfigPush();
+      }
+    }
   }
 
   // ── Angular size sync (only after move settles) ───────────
   function applyDistancePreset(preset) {
-    let matched = false;
-    document.querySelectorAll('.dist-btn').forEach(btn => {
-      const match = Math.abs(+btn.dataset.dist - preset.distM) < 0.001;
-      btn.classList.toggle('active', match);
-      if (match) matched = true;
-    });
-    if (!matched) return;
-    P.distM      = preset.distM;
-    P.angSizeDeg = calcAngDeg(preset.distM, preset.mm / 1000);
+    // No distance-card buttons any more, so drive the numbers directly
+    // instead of matching a button (which would early-out and stop the
+    // angular size from syncing when the rail reaches a preset distance).
+    const rawCm = presetRawCm(preset.cm);
+    P.distM      = rawCmToEffCm(rawCm) / 100;
+    P.angSizeDeg = calcAngDeg(P.distM, preset.mm / 1000);
+    sliderPosCm  = rawCm;
     syncAngSlider();
     updateInfo();
+    updatePlaneInfo();
     cmd({ type: 'config', distM: P.distM, angSizeDeg: P.angSizeDeg });
   }
 
   // ── Enable / disable controls on connect/disconnect ───────
   function setSerialConnected(state) {
     serialConnected = state;
+    const emptyEl = document.getElementById('tabletEmpty');
+    const contentEl = document.getElementById('tabletContent');
+    if (emptyEl && contentEl) {
+      emptyEl.style.display = state ? 'none' : 'flex';
+      contentEl.style.display = state ? 'block' : 'none';
+    }
     document.getElementById('serialDot').className = 'serial-dot' + (state ? ' on' : '');
     const btn = document.getElementById('serialBtn');
     btn.textContent = state ? 'Disconnect' : 'Connect';
@@ -1981,10 +2969,53 @@
       const el = document.getElementById(id);
       if (el) el.disabled = !state;
     });
+    // distance presets: enabled when connected (so they drive GOTO); else disabled
     // ESTOP handled separately — enabled when connected, disabled when not
     document.getElementById('sBtnEstop').disabled = !state;
-    if (!state) updateSliderUI(null);
+    if (!state) {
+      updateSliderUI(null);
+    }
   }
+
+  // Initial disconnected state: disable controls + show empty state
+  setSerialConnected(false);
+
+  const serialBtnEmpty = document.getElementById('serialBtnEmpty');
+  if (serialBtnEmpty) serialBtnEmpty.addEventListener('click', () => serialConnect());
+
+  // ── Stimulus show/blank buttons (keyboard also drives these) ──
+  const btnShow = document.getElementById('btnShow');
+  const btnBlank = document.getElementById('btnBlank');
+  if (btnShow) btnShow.addEventListener('click', showStimulus);
+  if (btnBlank) btnBlank.addEventListener('click', blankStimulus);
+
+  // ── Mobile bottom sheet wiring ─────────────────────────────
+  const bsCloseBtn = document.getElementById('bsClose');
+  const bsBackdrop = document.getElementById('bsBackdrop');
+  const bottomSheet = document.getElementById('bottomSheet');
+  const bsBody = document.getElementById('bsBody');
+  const tabletContent = document.getElementById('tabletContent');
+  const mobileTabletBtn = document.getElementById('mobileTabletBtn');
+  function openSheet() {
+    if (bsBody && tabletContent && !bsBody.contains(tabletContent)) bsBody.appendChild(tabletContent);
+    bottomSheet.classList.add('open');
+    bsBackdrop.classList.add('open');
+  }
+  function closeSheet() {
+    bottomSheet.classList.remove('open');
+    bsBackdrop.classList.remove('open');
+  }
+  if (mobileTabletBtn) mobileTabletBtn.addEventListener('click', openSheet);
+  if (bsCloseBtn) bsCloseBtn.addEventListener('click', closeSheet);
+  if (bsBackdrop) bsBackdrop.addEventListener('click', closeSheet);
+  // Restore tablet content to the desktop panel when leaving mobile
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 700 && bsBody && tabletContent && bsBody.contains(tabletContent)) {
+      const tp = document.getElementById('tabletPanel');
+      if (tp) tp.appendChild(tabletContent);
+      closeSheet();
+    }
+  });
 
 </script>
 </body>
