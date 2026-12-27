@@ -42,6 +42,22 @@
     }
     body.neg #idle { color: #e0e0e0; }
     #idle.hidden   { display: none; }
+
+    /* Small trial counter — optional, driven by the controller */
+    #trialBadge {
+      position: absolute;
+      top: 14px; right: 18px;
+      font-family: monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: #6a6a6a;
+      opacity: 0;
+      transition: opacity .2s;
+      pointer-events: none;
+      user-select: none;
+    }
+    body.neg #trialBadge { color: #b0b0b0; }
+    #trialBadge.on { opacity: 1; }
   </style>
 </head>
 <body>
@@ -96,6 +112,7 @@
   </div>
 
   <div id="idle">Awaiting signal…</div>
+  <div id="trialBadge"></div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -108,6 +125,7 @@
     const svg  = document.getElementById('svg');
     const lc   = document.getElementById('lc');
     const idle = document.getElementById('idle');
+    const trialBadge = document.getElementById('trialBadge');
     const body = document.body;
 
     // ── State ─────────────────────────────────────────────────
@@ -117,6 +135,7 @@
       angSizeDeg:       0.833,  // full outer diameter visual angle
       orientation:      0,      // degrees: 0=gap right, 90=down, 180=left, 270=up
       negativeContrast: false,  // false=white-on-black, true=black-on-white
+      trialNo:           null,  // optional trial number shown in corner badge
     };
 
     // ── Size → CSS pixels ─────────────────────────────────────
@@ -130,10 +149,18 @@
     }
 
     // ── Render ────────────────────────────────────────────────
+    // ── Safe number coercion ─────────────────────────────
+    function clampNum(v, min, max, fallback) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
     function render() {
       if (!S.visible) {
         wrap.style.display = 'none';
         idle.classList.remove('hidden');
+        trialBadge.classList.remove('on');
         body.className = '';
         return;
       }
@@ -153,10 +180,17 @@
         `translate(100 100) rotate(${S.orientation})`);
 
       // Colour: ISO 8596 §7 — optotype luminance ≤15% of background
-      // Positive (standard): dark optotype on bright background → we do white-on-black
+      // Positive (standard): white optotype on black background
       // Negative: black optotype on white background
       lc.setAttribute('fill', S.negativeContrast ? '#000000' : '#ffffff');
       body.className = S.negativeContrast ? 'neg' : '';
+
+      if (S.trialNo != null) {
+        trialBadge.textContent = 'Trial ' + S.trialNo;
+        trialBadge.classList.add('on');
+      } else {
+        trialBadge.classList.remove('on');
+      }
 
       idle.classList.add('hidden');
     }
@@ -173,16 +207,18 @@
 
         case 'show':
           S.visible          = true;
-          S.distM            = data.distM            ?? S.distM;
-          S.angSizeDeg       = data.angSizeDeg       ?? S.angSizeDeg;
-          S.orientation      = data.orientation      ?? 0;
-          S.negativeContrast = data.negativeContrast ?? false;
+          S.distM            = (data.distM !== undefined) ? clampNum(data.distM, 0.01, 10, S.distM) : S.distM;
+          S.angSizeDeg       = (data.angSizeDeg !== undefined) ? clampNum(data.angSizeDeg, 0.1, 10, S.angSizeDeg) : S.angSizeDeg;
+          S.orientation      = (data.orientation !== undefined) ? clampNum(data.orientation, 0, 360, 0) : S.orientation;
+          S.negativeContrast = !!data.negativeContrast;
+          S.trialNo = (data.trialNo !== undefined && data.trialNo !== null)
+            ? Number(data.trialNo) : null;
           render();
           break;
 
         case 'rotate':
           // Orientation-only update — only changes the SVG transform, instant
-          S.orientation = data.orientation;
+          S.orientation = clampNum(data.orientation, 0, 360, S.orientation);
           if (S.visible)
             lc.setAttribute('transform',
               `translate(100 100) rotate(${S.orientation})`);
@@ -190,12 +226,13 @@
 
         case 'blank':
           S.visible = false;
+          S.trialNo = null;
           render();
           break;
 
         case 'config':
-          if (data.distM      !== undefined) S.distM      = data.distM;
-          if (data.angSizeDeg !== undefined) S.angSizeDeg = data.angSizeDeg;
+          if (data.distM      !== undefined) S.distM      = clampNum(data.distM, 0.01, 10, S.distM);
+          if (data.angSizeDeg !== undefined) S.angSizeDeg = clampNum(data.angSizeDeg, 0.1, 10, S.angSizeDeg);
           if (S.visible) render();
           break;
       }
