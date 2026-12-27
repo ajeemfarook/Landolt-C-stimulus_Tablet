@@ -6,7 +6,6 @@
 <title>Landolt C — Controller</title>
 <meta name="description" content="Landolt C operator console with stimulus controls, Arduino rail positioning and measurement capture.">
 <style>html,body{margin:0;min-height:100%;}button,input{font:inherit;}button{color:inherit;}body{background:#0a0a0e;}
-/* Ported from the original controller.html. Everything is scoped to .lc-ctl. */
 .lc-ctl {
   box-sizing: border-box;
 
@@ -1593,7 +1592,7 @@
     const oState = $("oState");
     for (const btn of oBtns) {
       const deg = Number(btn.dataset["deg"]);
-      btn.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><path transform="rotate(${deg})" d="${C_PATH}"/></svg>`;
+      btn.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><path transform="rotate(${deg})" d="M-70-16H10V-58L78 0 10 58V16H-70Z"/></svg>`;
       btn.title = `Gap ${O_NAMES[deg] ?? ""}`;
       btn.setAttribute("aria-label", btn.title);
       btn.addEventListener("click", () => {
@@ -2029,7 +2028,7 @@
         }
         return;
       }
-      if (fwMoving) {
+      if (fwMoving && !(type === "jog" && lastCmdType === "jog")) {
         showToast("The tablet is moving");
         return;
       }
@@ -2065,6 +2064,7 @@
         return;
       stopEvery(jogHoldTimer);
       jogHoldTimer = null;
+      serialWriter?.write("JOG_STOP\n")?.catch(() => {});
       if (movePending)
         settleTimer = setTimeout(() => onMoveComplete(sliderPosCm), 300);
       sBtnFwd.classList.remove("holding");
@@ -2272,6 +2272,11 @@
         armLost(TIMEOUT_HOME_MS);
         return;
       }
+      if (line === "UNHOMED") {
+        sliderPosCm = null;
+        updateSliderUI(null);
+        return;
+      }
       if (line === "STATE:IDLE") {
         fwMoving = false;
         if (movePending)
@@ -2442,6 +2447,7 @@
     const serialDot = $("serialDot");
     function setSerialConnected(state) {
       serialConnected = state;
+      fwMoving = false;   // never carry a "moving" flag across connections
       tabletEmpty.style.display = state ? "none" : "flex";
       serialDot.className = "serial-dot" + (state ? " on" : "");
       serialBtn.textContent = state ? "Disconnect" : "Connect";
