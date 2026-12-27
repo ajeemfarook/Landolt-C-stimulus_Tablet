@@ -28,25 +28,33 @@ const app    = express();
 const server = http.createServer(app);
 const io     = new Server(server);
 
-app.use(express.json());
+app.use(express.json({ limit: '64kb' }));
 // ── Session API ──────────────────────────────────────────────────────
-app.post('/api/save-session', (req, res) => {
+app.post('/api/save-session', async (req, res) => {
   const filename = `session_${Date.now()}.json`;
-  fs.writeFileSync(path.join(LOGS_DIR, filename), JSON.stringify(req.body, null, 2));
-  console.log(`📝  Session saved → ${filename}`);
-  res.json({ ok: true, filename });
+  try {
+    await fs.promises.writeFile(path.join(LOGS_DIR, filename), JSON.stringify(req.body, null, 2));
+    if (process.env.DEBUG === '1') console.log(`📝  Session saved → ${filename}`);
+    res.json({ ok: true, filename });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 app.get('/api/sessions', (req, res) => {
   try {
-    const files = fs.readdirSync(LOGS_DIR)
-      .filter(f => f.endsWith('.json'))
-      .map(f => {
-        const data = JSON.parse(fs.readFileSync(path.join(LOGS_DIR, f)));
-        return { filename: f, ...data };
-      })
-      .sort((a, b) => b.timestamp - a.timestamp);
-    res.json(files);
+    const files = fs.readdirSync(LOGS_DIR).filter(f => f.endsWith('.json'));
+    const out = [];
+    for (const f of files) {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(LOGS_DIR, f), 'utf8'));
+        out.push({ filename: f, ...data });
+      } catch (e) {
+        if (process.env.DEBUG === '1') console.warn('Skipping corrupt session file:', f, e.message);
+      }
+    }
+    out.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    res.json(out);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -82,13 +90,13 @@ io.on('connection', (socket) => {
 
   socket.on('command', (data) => {
     if (!controllers.has(socket.id)) return;
-    console.log(`📡  Command [${data.type}]:`, JSON.stringify(data));
+    if (process.env.DEBUG === '1') console.log(`📡  Command [${data.type}]:`, JSON.stringify(data));
     displays.forEach(id => io.to(id).emit('command', data));
   });
 
   socket.on('slider_position', (data) => {
     if (!controllers.has(socket.id)) return;
-    console.log(`🎚️  Slider: ${data.cm} cm`);
+    if (process.env.DEBUG === '1') console.log(`🎚️  Slider: ${data.cm} cm`);
     controllers.forEach(id => io.to(id).emit('slider_position', data));
   });
 
@@ -116,7 +124,9 @@ server.listen(PORT, () => {
   console.log('╚══════════════════════════════════════════════════╝\n');
 
   // open v8: open(url) returns a Promise — no callback needed
-  setTimeout(() => open(ctrl).catch(() =>
-    console.log(`⚠  Could not auto-open browser. Go to: ${ctrl}`)
-  ), 800);
+  if (process.env.NO_OPEN !== '1') {
+    setTimeout(() => open(ctrl).catch(() =>
+      console.log(`⚠  Could not auto-open browser. Go to: ${ctrl}`)
+    ), 800);
+  }
 });
