@@ -1,0 +1,3473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom · Landolt C — Controller</title>
+<meta name="description" content="Landolt C operator console with stimulus controls, Arduino rail positioning and measurement capture.">
+<style>html,body{margin:0;min-height:100%;}button,input{font:inherit;}button{color:inherit;}body{background:#0a0a0e;}
+/* Ported from the original controller.html. Everything is scoped to .lc-ctl. */
+.lc-ctl {
+  box-sizing: border-box;
+
+    & { --mono:system-ui,sans-serif; --sans:system-ui,sans-serif;
+      --radius:10px; --btn-radius:8px; --green:#1db954; --red:#e85555; --amber:#e8a855;
+      --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:16px; }
+    &[data-theme="dark"] { --bg:#0a0a0e; --surface:#111118; --surface2:#16161f; --border:#1f1f2e; --muted:#28283c;
+      --text:#d0d0e8; --dim:#8e8eb0; --accent:#c8dcff; --accent-bg:rgba(200,220,255,0.07); --thumb:#c8dcff;
+      --show-bg:#c8dcff; --show-fg:#000; --preview-bg:#111118; --preview-neg-bg:#f0f0f0;
+      --tog-on:rgba(29,185,84,0.3); --tog-thumb:#1db954; }
+    &[data-theme="light"] { --bg:#f4f4f6; --surface:#fff; --surface2:#ebebef; --border:#d8d8e2; --muted:#d0d0de;
+      --text:#1a1a2e; --dim:#666677; --accent:#1a56cc; --accent-bg:rgba(26,86,204,0.07); --thumb:#1a56cc;
+      --show-bg:#1a1a2e; --show-fg:#fff; --preview-bg:#1a1a2e; --preview-neg-bg:#fff;
+      --tog-on:rgba(29,185,84,0.25); --tog-thumb:#1db954; }
+    
+    *,*::before,*::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    & { height:100%; font-family:var(--sans); background:var(--bg); color:var(--text); font-size:15px; line-height:1.5; }
+    button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    & { display:grid; grid-template-rows:56px 1fr; grid-template-columns:300px 1fr 480px; height:100dvh; overflow:hidden; }
+    @media (max-width:700px) { & { grid-template-columns:1fr; grid-template-rows:50px 1fr; } }
+
+    header { grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
+      background:var(--surface); border-bottom:1px solid var(--border); z-index:10; }
+    .logo { font-family:'OpticianSans',var(--mono); font-size:14px; letter-spacing:0.14em; color:var(--accent); text-transform:uppercase; }
+    .logo em { color:var(--dim); font-style:normal; }
+    .theme-btn { width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:var(--surface2);
+      cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--fs-lg); transition:all .2s; flex-shrink:0; }
+    .theme-btn:hover { border-color:var(--accent); }
+    .conn-pill { display:flex; align-items:center; gap:6px; margin-left:auto; font-size:var(--fs-sm);
+      font-family:var(--mono); color:var(--dim); letter-spacing:0.07em; }
+    .conn-dot { width:7px; height:7px; border-radius:50%; background:var(--red); transition:background .4s,box-shadow .4s; flex-shrink:0; }
+    .conn-dot.live { background:var(--green); box-shadow:0 0 7px var(--green); }
+    .rot-badge { display:none; align-items:center; gap:5px; font-family:var(--mono); font-size:var(--fs-sm);
+      color:var(--green); letter-spacing:0.07em; }
+    .rot-badge.on { display:flex; }
+    .rot-badge .pulse { width:6px; height:6px; border-radius:50%; background:var(--green);
+      animation:blink 1.1s ease-in-out infinite; }
+    
+
+    aside { background:var(--surface); border-right:1px solid var(--border); overflow-y:auto;
+      padding:18px 16px 24px; display:flex; flex-direction:column; gap:24px; }
+    aside::-webkit-scrollbar { width:3px; }
+    aside::-webkit-scrollbar-thumb { background:var(--muted); border-radius:2px; }
+    @media (max-width:700px) { aside { border-right:none; border-bottom:1px solid var(--border); overflow-y:visible; } }
+
+    .sec { font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:0.3em;
+      text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    .field-row { display:flex; justify-content:space-between; font-size:var(--fs-sm);
+      font-family:var(--mono); color:var(--dim); }
+    .field-row .fval { color:var(--text); }
+    input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:2px;
+      background:var(--muted); border-radius:1px; outline:none; cursor:pointer; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:15px; height:15px;
+      border-radius:50%; background:var(--thumb); cursor:pointer; box-shadow:0 0 0 3px var(--accent-bg); }
+
+    .step-row { display:flex; gap:4px; margin-top:6px; }
+    .step-btn { flex:1; padding:6px 2px; background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--btn-radius); color:var(--dim); font-family:var(--mono);
+      font-size:var(--fs-sm); cursor:pointer; text-align:center; transition:all .12s; touch-action:manipulation; }
+    .step-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .step-btn:active { background:var(--muted); }
+
+    .info-card { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
+      padding:10px 12px; margin-top:8px; font-family:var(--mono); }
+    .info-row { display:flex; justify-content:space-between; font-size:var(--fs-sm);
+      color:var(--dim); padding:2px 0; }
+    .info-row .ival { color:var(--text); }
+    .info-row.big .ival { color:var(--accent); font-size:15px; }
+
+    .ct-row { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .ct-btn { border:1px solid var(--border); border-radius:var(--radius); padding:10px 6px;
+      cursor:pointer; font-family:var(--mono); font-size:var(--fs-sm); letter-spacing:0.06em;
+      text-align:center; transition:all .15s; touch-action:manipulation; }
+    .ct-pos { background:var(--bg); color:var(--dim); }
+    .ct-neg { background:var(--bg); color:var(--dim); }
+    .ct-pos.active { background:#fff; color:#000; border-color:#ccc; }
+    .ct-neg.active { background:#000; color:#fff; border-color:#555; }
+    .ct-swatch { width:22px; height:22px; border-radius:50%; margin:0 auto 5px; }
+    .sw-pos { background:#fff; border:2px solid rgba(128,128,128,0.3); }
+    .sw-neg { background:#000; border:2px solid rgba(128,128,128,0.3); }
+
+    .plane-info { font-family:var(--mono); font-size:var(--fs-sm); color:var(--dim); margin-top:6px;
+      padding:7px 9px; background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--btn-radius); line-height:1.5; display:flex; justify-content:space-between;
+      align-items:center; flex-wrap:wrap; gap:4px; }
+    .plane-info .pi-eff { color:var(--accent); font-weight:700; }
+    .plane-info .pi-delta { color:var(--green); font-size:var(--fs-xs); letter-spacing:0.05em; }
+
+    .plate-ref { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px; }
+    .plate-ref-cell { background:var(--bg); border:1px solid var(--border); border-radius:var(--btn-radius);
+      padding:6px 6px; font-family:var(--mono); line-height:1.35; color:var(--dim);
+      cursor:pointer; user-select:none; transition:all .12s; touch-action:manipulation; }
+    .plate-ref-cell:hover { background:var(--surface2); }
+    .plate-ref-cell:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    .plate-ref-cell .prc-label { font-size:var(--fs-sm); letter-spacing:0.1em; text-transform:uppercase; font-weight:700; display:block; }
+    .plate-ref-cell .prc-sub { font-size:var(--fs-xs); opacity:0.65; letter-spacing:0.04em; display:block; margin-top:1px; }
+    .plate-ref-cell .prc-val { color:var(--text); font-size:12px; display:block; margin-top:3px; }
+    .plate-ref-cell.nrm { border-color:color-mix(in srgb,var(--green) 45%,var(--border)); }
+    .plate-ref-cell.ext { border-color:color-mix(in srgb,var(--accent) 45%,var(--border)); }
+    .plate-ref-cell.nrm .prc-label { color:var(--green); }
+    .plate-ref-cell.ext .prc-label { color:var(--accent); }
+    .plate-ref-cell.nrm.active { background:var(--green); border-color:var(--green); }
+    .plate-ref-cell.ext.active { background:var(--accent); border-color:var(--accent); }
+    .plate-ref-cell.active .prc-label,.plate-ref-cell.active .prc-sub,.plate-ref-cell.active .prc-val { color:#000; opacity:1; }
+
+    .live-link-row { display:flex; align-items:center; gap:8px; margin-top:8px; padding:7px 9px;
+      background:var(--bg); border:1px solid var(--border); border-radius:var(--btn-radius);
+      cursor:pointer; user-select:none; transition:border-color .15s; }
+    .live-link-row:hover { border-color:var(--muted); }
+    .live-link-row.on { border-color:color-mix(in srgb,var(--green) 45%,transparent); }
+    .live-link-row .ll-pulse { width:8px; height:8px; border-radius:50%; background:var(--dim);
+      flex-shrink:0; transition:background .3s,box-shadow .3s; }
+    .live-link-row.on .ll-pulse { background:var(--green); box-shadow:0 0 8px var(--green);
+      animation:blink 1.1s ease-in-out infinite; }
+    .live-link-row .ll-label { font-family:var(--mono); font-size:var(--fs-sm); color:var(--dim);
+      flex:1; letter-spacing:0.07em; }
+    .live-link-row.on .ll-label { color:var(--green); }
+    .live-link-row .ll-sub { display:block; font-size:var(--fs-xs); opacity:0.7;
+      letter-spacing:0.04em; margin-top:1px; }
+
+    .tog-row { display:flex; align-items:center; gap:8px; }
+    .tog-label { font-family:var(--mono); font-size:var(--fs-sm); color:var(--dim); flex:1; }
+    .toggle { width:40px; height:23px; border-radius:12px; background:var(--muted); border:none;
+      cursor:pointer; position:relative; transition:background .2s; flex-shrink:0; }
+    .toggle::after { content:''; position:absolute; top:3px; left:3px; width:17px; height:17px;
+      border-radius:50%; background:var(--dim); transition:all .2s; }
+    .toggle.on { background:var(--tog-on); }
+    .toggle.on::after { left:calc(100% - 20px); background:var(--tog-thumb); }
+
+    main { display:grid; grid-template-rows:auto; overflow:hidden; background:var(--bg); }
+    .orient-panel { padding:20px 24px 0; display:flex; align-items:flex-start; gap:20px; }
+    .orient-left { flex-shrink:0; }
+    .inline-preview { flex:1; display:flex; flex-direction:column; gap:6px; min-width:0; }
+    .inline-preview-box { border-radius:8px; border:1px solid var(--border); overflow:hidden;
+      position:relative; display:flex; align-items:center; justify-content:center;
+      background:var(--preview-bg); width:100%; max-width:1440px; aspect-ratio:3/4;
+      max-height:90vh; transition:background .15s; }
+    .inline-preview-box.neg { background:var(--preview-neg-bg); }
+    .inline-preview-box.blank .ipv-c { opacity:0; }
+    .ipv-c { position:absolute; inset:0; display:flex; align-items:center;
+      justify-content:center; transition:opacity .15s; }
+    .ipv-c svg { display:block; flex-shrink:0; }
+    .ipv-label { position:absolute; bottom:5px; left:0; right:0; text-align:center;
+      font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:0.18em;
+      text-transform:uppercase; color:rgba(255,255,255,0.45); pointer-events:none; }
+    .inline-preview-box.neg .ipv-label { color:rgba(0,0,0,0.45); }
+    .ipv-badge { position:absolute; top:5px; right:7px; font-family:var(--mono);
+      font-size:var(--fs-xs); letter-spacing:0.1em; color:var(--dim); }
+
+    .o-grid { display:inline-grid; grid-template-columns:repeat(3,72px);
+      grid-template-rows:repeat(3,72px); gap:5px; }
+    .o-btn { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+      color:var(--dim); font-size:20px; cursor:pointer; display:flex; align-items:center;
+      justify-content:center; transition:all .12s; touch-action:manipulation; user-select:none; }
+    .o-btn:hover { border-color:var(--muted); color:var(--text); }
+    .o-btn.active { border-color:var(--accent); color:var(--accent); background:var(--accent-bg); }
+    .o-rand { font-size:18px; }
+    .o-rand:hover { border-color:var(--green); color:var(--green); }
+    .o-rand.active { border-color:var(--green); color:var(--green); background:rgba(29,185,84,0.08); }
+
+    input[type=text] { background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--btn-radius); color:var(--text); font-family:var(--mono);
+      font-size:var(--fs-md); padding:7px 10px; width:100%; outline:none; transition:border-color .15s; }
+    input[type=text]:focus { border-color:var(--accent); }
+
+    .toast { position:fixed; top:68px; left:50%; transform:translateX(-50%) translateY(-8px);
+      background:var(--surface2); color:var(--text); border:1px solid var(--border);
+      padding:9px 14px; border-radius:var(--btn-radius); font-family:var(--mono);
+      font-size:var(--fs-sm); letter-spacing:0.05em; opacity:0; pointer-events:none;
+      transition:opacity .22s,transform .22s; z-index:999; max-width:70vw; text-align:center; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    @media (max-width:700px) { & { grid-template-columns:1fr; grid-template-rows:50px auto 1fr; }
+      aside { grid-row:2; max-height:42vh; overflow-y:auto; border-bottom:1px solid var(--border); border-right:none; }
+      main { grid-row:3; min-height:0; } }
+
+    .slider-panel { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+    .slider-hdr { display:flex; align-items:center; gap:8px; padding:8px 10px;
+      border-bottom:1px solid var(--border); background:var(--surface2); }
+    .slider-hdr-label { font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:0.22em;
+      text-transform:uppercase; color:var(--dim); flex:1; }
+    .serial-dot { width:7px; height:7px; border-radius:50%; background:var(--red);
+      flex-shrink:0; transition:background .3s,box-shadow .3s; }
+    .serial-dot.on { background:var(--green); box-shadow:0 0 6px var(--green); }
+    .serial-btn { font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:0.1em;
+      text-transform:uppercase; padding:4px 10px; border-radius:var(--btn-radius);
+      border:1px solid var(--border); background:var(--surface); color:var(--text);
+      cursor:pointer; transition:all .15s; white-space:nowrap; flex-shrink:0; }
+    .serial-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .serial-btn.connected { border-color:var(--red); color:var(--red); }
+    .slider-body { padding:10px 10px 12px; }
+
+    .s-rail-wrap { margin-bottom:10px; }
+    .s-rail-track { height:6px; background:var(--muted); border-radius:3px;
+      position:relative; overflow:visible; margin-bottom:4px; }
+    .s-rail-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,
+      var(--accent) 0%, color-mix(in srgb,var(--accent) 85%,white) 50%, var(--accent) 100%);
+      background-size:220% 100%; background-position:0% 50%;
+      transition:width .22s cubic-bezier(.4,0,.2,1); min-width:0; }
+    .s-rail-fill.moving { animation:rail-fill-shine 2.4s linear infinite; }
+    
+    .s-rail-thumb { position:absolute; top:-5px; width:16px; height:16px; border-radius:50%;
+      background:var(--accent); box-shadow:0 0 8px color-mix(in srgb,var(--accent) 60%,transparent);
+      transform:translateX(-50%); transition:left .22s cubic-bezier(.4,0,.2,1),box-shadow .3s ease,background .3s ease;
+      pointer-events:none; will-change:left,transform,box-shadow; }
+    .s-rail-thumb.moving { animation:rail-thumb-pulse 1.4s ease-in-out infinite;
+      box-shadow:0 0 14px var(--accent),0 0 26px color-mix(in srgb,var(--accent) 45%,transparent); }
+    
+    .s-rail-tick { position:absolute; top:-3px; width:2px; height:12px; background:var(--dim);
+      transform:translateX(-50%); pointer-events:none; border-radius:1px; opacity:0.5; }
+    .s-rail-labels { display:flex; justify-content:space-between;
+      font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim); }
+    .s-raw-line { font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim);
+      margin-top:3px; min-height:10px; word-break:break-all; opacity:0.7; }
+
+    .s-preset-row { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:8px; }
+    .s-preset-btn { font-family:var(--mono); font-size:var(--fs-xs); padding:6px 2px 4px;
+      border-radius:var(--btn-radius); border:1px solid var(--border); background:var(--surface);
+      color:var(--dim); cursor:pointer; text-align:center; transition:all .12s; touch-action:manipulation;
+      display:flex; flex-direction:column; gap:2px; align-items:center; justify-content:center; }
+    .s-preset-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); background:var(--accent-bg); }
+    .s-preset-btn.active { border-color:var(--accent); color:var(--accent); background:var(--accent-bg); }
+    .s-preset-btn:disabled { opacity:0.3; cursor:not-allowed; }
+    .s-preset-btn.clamped { border-style:dashed; }
+    .s-preset-btn.clamped .spb-eff { color:var(--amber); }
+    .s-preset-btn .spb-eff { font-size:11px; line-height:1.1; }
+    .s-preset-btn .spb-raw { font-size:8px; opacity:0.65; letter-spacing:0.02em; }
+    .s-preset-btn.clamped .spb-raw { color:var(--amber); opacity:1; }
+
+    .s-cap-row { display:grid; grid-template-columns:1fr; gap:5px; margin-bottom:6px; }
+    .s-cap-name { width:100%; font-family:var(--mono); font-size:var(--fs-sm); padding:7px 8px;
+      border-radius:var(--btn-radius); border:1px solid var(--border);
+      background:var(--surface); color:var(--text); }
+    .s-cap-name:focus { outline:none; border-color:var(--accent); }
+    .s-cap-btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; }
+    .s-cap-btn { font-family:var(--mono); font-size:var(--fs-xs); padding:8px 2px;
+      border-radius:var(--btn-radius); border:1px solid var(--border); background:var(--surface);
+      color:var(--dim); cursor:pointer; transition:all .12s; }
+    .s-cap-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); background:var(--accent-bg); }
+    .s-cap-btn:disabled { opacity:0.3; cursor:not-allowed; }
+    .s-cap-btn.rec-active { border-color:#e5484d; color:#e5484d;
+      background:rgba(229,72,77,0.1); animation:cap-pulse 1.2s ease-in-out infinite; }
+    
+    .s-cap-status { font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim);
+      margin-top:5px; display:flex; justify-content:space-between; gap:6px; }
+    .s-cap-status .cap-dot { display:inline-block; width:6px; height:6px; border-radius:50%;
+      background:var(--dim); margin-right:4px; vertical-align:middle; }
+    .s-cap-status.state-idle .cap-dot { background:var(--dim); }
+    .s-cap-status.state-capturing .cap-dot { background:#e5484d; animation:cap-blink .8s steps(2) infinite; }
+    .s-cap-status.state-ready .cap-dot { background:#30a46c; }
+    
+
+    .s-pos-row { display:flex; align-items:baseline; justify-content:center; gap:4px; margin-bottom:2px; }
+    .s-pos-val { font-family:var(--mono); font-size:28px; font-weight:700;
+      color:var(--accent); line-height:1; letter-spacing:-0.02em; }
+    .s-pos-unit { font-family:var(--mono); font-size:var(--fs-sm); color:var(--dim); }
+    .s-pos-sub { text-align:center; font-family:var(--mono); font-size:var(--fs-xs);
+      color:var(--dim); letter-spacing:0.05em; margin-bottom:8px; }
+    .s-pos-sub .eff { color:var(--accent); font-weight:700; }
+    .s-pos-sub .ang { color:var(--green); }
+
+    .s-jog-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:4px; margin-bottom:8px; }
+    .s-jog-btn { font-family:var(--mono); font-size:var(--fs-xs); padding:6px 4px;
+      border-radius:var(--btn-radius); border:1px solid var(--border); background:var(--surface);
+      color:var(--dim); cursor:pointer; text-align:center; transition:all .12s; touch-action:manipulation; }
+    .s-jog-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+    .s-jog-btn.holding:not(:disabled) { background:var(--accent-bg);
+      border-color:var(--accent); color:var(--accent); }
+    .s-jog-btn.home-jog:hover:not(:disabled) { border-color:var(--green); color:var(--green); }
+    .s-jog-btn.estop-btn { border-color:var(--red); color:var(--red); }
+    .s-jog-btn.estop-btn:hover:not(:disabled) { background:color-mix(in srgb,var(--red) 15%,transparent); }
+    .s-jog-btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+    .s-goto-row { display:flex; gap:5px; margin-bottom:8px; }
+    .s-goto-input { flex:1; background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--btn-radius); color:var(--text); font-family:var(--mono);
+      font-size:var(--fs-sm); padding:6px 8px; outline:none; min-width:0;
+      transition:border-color .15s; appearance:textfield; -moz-appearance:textfield; }
+    .s-goto-input::-webkit-outer-spin-button,.s-goto-input::-webkit-inner-spin-button { -webkit-appearance:none; }
+    .s-goto-input:focus:not(:disabled) { border-color:var(--accent); }
+    .s-goto-input:disabled { opacity:0.3; cursor:not-allowed; }
+    .s-goto-input::placeholder { color:var(--dim); }
+    .s-goto-btn { font-family:var(--mono); font-size:var(--fs-sm); letter-spacing:0.08em;
+      padding:6px 12px; border-radius:var(--btn-radius); border:1px solid var(--accent);
+      background:transparent; color:var(--accent); cursor:pointer; transition:all .12s;
+      white-space:nowrap; flex-shrink:0; }
+    .s-goto-btn:hover:not(:disabled) { background:var(--accent-bg); }
+    .s-goto-btn:disabled { opacity:0.3; cursor:not-allowed; border-color:var(--border); color:var(--dim); }
+
+    .s-link-row { display:flex; align-items:center; gap:6px; padding-top:8px;
+      border-top:1px solid var(--border); margin-top:6px; }
+    .s-link-label { font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim);
+      flex:1; letter-spacing:0.07em; }
+    .toggle-sm { width:32px; height:18px; border-radius:9px; background:var(--muted);
+      border:none; cursor:pointer; position:relative; transition:background .2s; flex-shrink:0; }
+    .toggle-sm::after { content:''; position:absolute; top:2px; left:2px; width:14px;
+      height:14px; border-radius:50%; background:var(--dim); transition:all .2s; }
+    .toggle-sm.on { background:var(--tog-on); }
+    .toggle-sm.on::after { left:calc(100% - 16px); background:var(--tog-thumb); }
+
+    .no-serial-warn { font-family:var(--mono); font-size:var(--fs-xs); color:var(--red);
+      padding:6px 8px; border:1px solid color-mix(in srgb,var(--red) 40%,transparent);
+      border-radius:var(--btn-radius); background:color-mix(in srgb,var(--red) 8%,transparent);
+      line-height:1.5; margin-top:6px; }
+
+    .tablet-panel { background:var(--surface); border-left:1px solid var(--border);
+      overflow-y:auto; padding:12px 10px 16px; display:flex; flex-direction:column; gap:14px; }
+    .tablet-panel::-webkit-scrollbar { width:3px; }
+    .tablet-panel::-webkit-scrollbar-thumb { background:var(--muted); border-radius:2px; }
+    @media (max-width:700px) { .tablet-panel { display:none; } }
+
+    .empty-state { flex:1; display:flex; flex-direction:column; align-items:center;
+      justify-content:center; gap:14px; padding:32px 20px; text-align:center;
+      border:1px dashed var(--border); border-radius:var(--radius); background:var(--bg); }
+    .empty-state .es-icon { width:56px; height:56px; border-radius:50%; background:var(--surface2);
+      display:flex; align-items:center; justify-content:center; font-size:26px; color:var(--dim); }
+    .empty-state .es-title { font-family:var(--mono); font-size:var(--fs-sm); color:var(--text);
+      letter-spacing:0.08em; text-transform:uppercase; }
+    .empty-state .es-sub { font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim);
+      line-height:1.6; max-width:220px; }
+
+    .bottom-sheet { position:fixed; left:0; right:0; bottom:0; height:82vh; background:var(--surface);
+      border-top:1px solid var(--border); border-radius:16px 16px 0 0; transform:translateY(105%);
+      transition:transform .32s cubic-bezier(.4,0,.2,1); z-index:50; display:flex; flex-direction:column;
+      overflow:hidden; box-shadow:0 -8px 32px rgba(0,0,0,0.4); }
+    .bottom-sheet.open { transform:translateY(0); }
+    .bottom-sheet .bs-handle { width:40px; height:4px; border-radius:2px; background:var(--muted);
+      margin:8px auto 12px; flex-shrink:0; }
+    .bottom-sheet .bs-head { display:flex; align-items:center; gap:8px; padding:0 16px 12px;
+      border-bottom:1px solid var(--border); flex-shrink:0; }
+    .bottom-sheet .bs-title { font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:0.14em;
+      text-transform:uppercase; color:var(--dim); flex:1; }
+    .bottom-sheet .bs-close { background:none; border:none; color:var(--dim); font-size:18px;
+      cursor:pointer; padding:4px; line-height:1; }
+    .bottom-sheet .bs-close:hover { color:var(--text); }
+    .bottom-sheet .bs-body { overflow-y:auto; padding:16px; flex:1; }
+    .bottom-sheet .bs-body .slider-panel { box-shadow:none; }
+    .bottom-sheet .bs-body .slider-hdr { padding-top:0; }
+    .bs-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:40;
+      opacity:0; transition:opacity .3s; pointer-events:none; }
+    .bs-backdrop.open { opacity:1; pointer-events:auto; }
+
+    .mobile-tablet-btn { display:none; align-items:center; gap:5px; font-family:var(--mono);
+      font-size:var(--fs-sm); color:var(--dim); background:var(--surface2);
+      border:1px solid var(--border); border-radius:var(--btn-radius); padding:6px 10px;
+      cursor:pointer; transition:all .15s; letter-spacing:0.06em; }
+    .mobile-tablet-btn:hover { border-color:var(--accent); color:var(--accent); }
+    @media (max-width:700px) { .mobile-tablet-btn { display:flex; } }
+
+    .stim-row { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+    .stim-btn { font-family:var(--mono); font-size:var(--fs-sm); letter-spacing:0.08em;
+      padding:9px 2px; border-radius:var(--btn-radius); border:1px solid var(--border);
+      background:var(--surface); color:var(--dim); cursor:pointer; transition:all .12s; touch-action:manipulation; }
+    .stim-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .stim-btn.stim-show { background:var(--show-bg); color:var(--show-fg); border-color:var(--show-bg); }
+    .stim-btn.stim-show:hover { opacity:0.88; border-color:var(--show-bg); color:var(--show-fg); }
+    .hint { font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim);
+      letter-spacing:0.08em; margin-top:6px; }
+
+    .dist-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .dist-btn { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
+      color:var(--dim); padding:8px 6px 7px; cursor:pointer; text-align:center;
+      transition:border-color .15s,color .15s,background .15s; touch-action:manipulation;
+      display:flex; flex-direction:column; gap:2px; align-items:center; }
+    .dist-btn:hover:not(:disabled) { border-color:var(--muted); color:var(--text); }
+    .dist-btn.active { border-color:var(--accent); color:var(--accent); background:var(--accent-bg); }
+    .dist-btn:disabled { opacity:0.3; cursor:not-allowed; }
+    .dist-btn.clamped { border-style:dashed; }
+    .dist-btn.clamped .d-raw { color:var(--amber); opacity:1; }
+    .dist-btn.clamped .d-cm { color:var(--amber); }
+    .dist-btn.clamped.active .d-cm { color:var(--accent); }
+    .dist-btn .d-cm { font-family:var(--mono); font-size:15px; display:block; line-height:1.1; }
+    .dist-btn .d-raw { font-family:var(--mono); font-size:9px; color:var(--dim);
+      display:block; margin-top:1px; opacity:0.75; letter-spacing:0.02em; }
+    .dist-btn .d-mm { font-family:var(--mono); font-size:9px; color:var(--dim); display:block; margin-top:2px; }
+    .dist-btn .d-ang { font-family:var(--mono); font-size:9px; color:var(--dim); display:block; margin-top:1px; }
+    .dist-btn.active .d-mm,.dist-btn.active .d-ang { color:color-mix(in srgb,var(--accent) 60%,transparent); }
+
+    .calib-row { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+    .calib-field { display:flex; flex-direction:column; gap:2px; }
+    .calib-field label { font-family:var(--mono); font-size:var(--fs-xs); color:var(--dim);
+      letter-spacing:0.06em; text-transform:uppercase; }
+    .calib-field input { font-family:var(--mono); font-size:var(--fs-sm);
+      background:var(--bg); border:1px solid var(--border); border-radius:var(--btn-radius);
+      color:var(--text); padding:5px 7px; outline:none; width:100%;
+      appearance:textfield; -moz-appearance:textfield; }
+    .calib-field input:focus { border-color:var(--accent); }
+    .calib-field input::-webkit-outer-spin-button,
+    .calib-field input::-webkit-inner-spin-button { -webkit-appearance:none; }
+    & { font-variant-numeric:tabular-nums; }
+    .s-jog-row { grid-template-columns:repeat(3,1fr); }
+    .s-jog-btn { min-height:40px; }
+    .s-jog-btn.estop-btn { grid-column:1/-1; order:1; min-height:48px; font-size:15px; font-weight:700; }
+    .empty-state { flex:none; padding:12px; gap:8px; margin-bottom:10px; }
+    .bottom-sheet:not(.open) { visibility:hidden; }
+    @media (min-width:701px) and (max-width:1150px) { & { grid-template-columns:260px 1fr 320px; }
+      .orient-panel { flex-direction:column; padding:16px; } .inline-preview { width:100%; } }
+    main { overflow:auto; }
+    .inline-preview-box { max-height:calc(100dvh - 130px); }
+    & { grid-template-columns:minmax(0,1fr) 400px; grid-template-rows:60px minmax(0,1fr); }
+    header .estop-btn { margin-left:auto; min-height:40px; padding:0 22px; border-radius:8px; background:var(--red); color:#000; font-size:14px; font-weight:700; border:0; cursor:pointer; }
+    header .estop-btn:disabled { opacity:.35; }
+    .conn-pill { margin-left:0; }
+    .mobile-tablet-btn { display:none !important; }
+    main { display:flex; flex-direction:column; gap:14px; padding:16px; min-height:0; overflow:auto; }
+    .inline-preview { flex:1; min-height:260px; align-items:center; }
+    .inline-preview-box { flex:1; min-height:0; width:auto; max-width:100%; max-height:none; }
+    .dock { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:24px; padding:14px; background:var(--surface); border:1px solid var(--border); border-radius:16px; }
+    .dock .sec { margin-top:0 !important; }
+    .dock .stim-row { width:240px; }
+    .dock .stim-btn { min-height:64px; font-size:16px; }
+    .o-grid { grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,48px); gap:4px; }
+    .dock .ct-row { width:200px; }
+    .side { display:flex; flex-direction:column; min-height:0; background:var(--surface); border-left:1px solid var(--border); }
+    .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:10px; border-bottom:1px solid var(--border); }
+    .tabs button { padding:10px; border:0; border-radius:8px; background:none; color:var(--dim); font:600 14px var(--sans); cursor:pointer; }
+    .tabs button[aria-pressed="true"] { background:var(--accent-bg); color:var(--accent); }
+    .pane { overflow-y:auto; padding:16px; min-height:0; display:flex; flex-direction:column; gap:26px; }
+    .pane[hidden] { display:none; }
+    .pane > * { flex-shrink:0; }
+    @media (max-width:800px) {
+      & { height:auto; }
+      & { display:block; overflow:auto; }
+      header { position:sticky; top:0; height:60px; }
+      .logo { display:none; }
+      main { overflow:visible; }
+      .inline-preview { flex:none; height:52vh; }
+      .side { border-left:0; }
+      .pane { overflow:visible; }
+    }
+    & { grid-template-columns:310px minmax(0,1fr) 330px; }
+    header { grid-row:1; }
+    .side.left { grid-column:1; grid-row:2; border-left:0; border-right:1px solid var(--border); }
+    main { grid-column:2; grid-row:2; }
+    .side.right { grid-column:3; grid-row:2; }
+    .side .pane { flex:1; gap:20px; }
+    #sysInfo { margin-left:auto; color:var(--dim); font-size:13px; }
+    header .estop-btn { margin-left:0; }
+    .railcard { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 22px; }
+    .railcard .s-rail-wrap { margin:0; }
+    .railcard .s-rail-track { margin:8px 0 28px; }
+    #railTicks i { position:absolute; top:-4px; height:14px; border-left:2px solid var(--dim); font:normal 11px/1 var(--sans); padding-top:18px; color:var(--dim); white-space:nowrap; }
+    .s-rail-thumb[hidden] { display:none; }
+    summary { cursor:pointer; padding:10px 0; font-weight:600; }
+    @media (min-width:801px) and (max-width:1150px) {
+      & { grid-template-columns:270px minmax(0,1fr); grid-template-rows:60px minmax(0,1fr) minmax(0,1fr); }
+      .side.left { grid-row:2; } .side.right { grid-column:1; grid-row:3; border:0; border-top:1px solid var(--border); border-right:1px solid var(--border); }
+      main { grid-row:2 / 4; }
+    }
+    @media (max-width:800px) { #sysInfo { margin-left:auto; } .side.left { border-right:0; } }
+
+    /* HUD theme */
+    &[data-theme="dark"] { --bg:#03070d; --surface:rgba(12,26,42,.72); --surface2:#0b1a2b; --border:#17405c; --muted:#1d4b6b;
+      --text:#dff6ff; --dim:#7fa6bd; --accent:#38e1ff; --accent-bg:rgba(56,225,255,.12); --thumb:#38e1ff; --show-bg:#38e1ff; --show-fg:#00141b; }
+    & { grid-template-columns:310px minmax(0,1fr) 330px; grid-template-rows:60px auto minmax(0,1fr); gap:10px; padding:0 10px 10px;
+      background:linear-gradient(var(--accent-bg) 1px,transparent 1px) 0 0/40px 40px,
+                 linear-gradient(90deg,var(--accent-bg) 1px,transparent 1px) 0 0/40px 40px,var(--bg); }
+    header { margin:0 -10px; box-shadow:0 1px 18px var(--accent-bg); }
+    .logo { letter-spacing:.3em; text-shadow:0 0 12px var(--accent); }
+    .railcard { grid-column:1/-1; grid-row:2; display:grid; grid-template-columns:230px 1fr; gap:4px 28px; align-items:center; }
+    .railcard .s-pos-row,.railcard .s-pos-sub { grid-column:1; margin:0; }
+    .railcard .s-rail-wrap { grid-column:2; grid-row:1 / span 2; }
+    .s-pos-val { font-size:44px; font-weight:300; text-shadow:0 0 16px var(--accent); }
+    .railcard,.side,.dock,.inline-preview { background:var(--surface); border:1px solid var(--border)!important; border-radius:4px;
+      box-shadow:inset 0 0 24px var(--accent-bg); }
+    main { grid-column:2; grid-row:3; padding:0; gap:10px; background:none; }
+    .side.left,.side.right { grid-row:3; }
+    .inline-preview { padding:12px; }
+    .inline-preview-box { border-radius:2px; border:1px solid var(--accent); box-shadow:0 0 28px var(--accent-bg); background:#000; }
+    .inline-preview-box.neg { background:#fff; }
+    .sec { letter-spacing:.04em; text-transform:none; font-size:13px; color:var(--accent); }
+    .step-btn,.dist-btn,.s-preset-btn,.s-jog-btn,.s-cap-btn,.stim-btn,.ct-btn,.serial-btn { border-radius:2px; }
+    .dist-btn.active,.s-preset-btn.active,.o-btn.active { box-shadow:0 0 14px var(--accent-bg),inset 0 0 12px var(--accent-bg); }
+    .o-grid { padding:8px; border:1px solid var(--border); border-radius:50%; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); }
+    .o-btn { border-radius:50%; }
+    .stim-btn.stim-show { box-shadow:0 0 22px var(--accent); font-weight:700; }
+    header .estop-btn { border-radius:2px; letter-spacing:.08em; }
+    header .estop-btn:not(:disabled) { box-shadow:0 0 18px var(--red); }
+    @media (min-width:801px) and (max-width:1150px) {
+      & { grid-template-columns:270px minmax(0,1fr); grid-template-rows:60px auto minmax(0,1fr) minmax(0,1fr); }
+      .side.left { grid-row:3; } .side.right { grid-column:1; grid-row:4; } main { grid-row:3 / 5; }
+    }
+    @media (max-width:800px) {
+      & { display:block; padding:0 8px 8px; } header { margin:0 -8px 8px; background:var(--bg); }
+      .railcard { display:block; margin-bottom:8px; } .side { margin-top:8px; }
+    }
+
+    /* calm operator theme: colour means selection or state */
+    &[data-theme="dark"] { --bg:#0e1217; --surface:#171d24; --surface2:#1e262f; --border:#2c3743; --muted:#3b4857;
+      --text:#e6edf3; --dim:#9aa9b8; --accent:#6cc4e8; --accent-bg:rgba(108,196,232,.13); --thumb:#6cc4e8; --show-bg:#6cc4e8; --show-fg:#06141c; }
+    & { background:var(--bg); }
+    header { box-shadow:none; }
+    .logo,.s-pos-val { text-shadow:none; }
+    .railcard,.side,.dock,.inline-preview { box-shadow:none; border-radius:12px; }
+    .step-btn,.dist-btn,.s-preset-btn,.s-jog-btn,.s-cap-btn,.stim-btn,.ct-btn,.serial-btn,header .estop-btn { border-radius:8px; }
+    .step-btn,.dist-btn,.s-preset-btn,.s-cap-btn,.serial-btn { min-height:42px; font-size:13px; }
+    .dist-btn .d-cm { font-size:18px; }
+    .dist-btn.active,.s-preset-btn.active,.o-btn.active,.stim-btn.stim-show,.inline-preview-box { box-shadow:none; }
+    header .estop-btn:not(:disabled) { box-shadow:none; }
+    .sec { color:var(--text); font-weight:600; }
+    .guide { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding:10px 14px; background:var(--surface2); border-radius:12px; }
+    .guide ol { display:flex; gap:6px; list-style:none; }
+    .guide li { font-size:12px; padding:3px 10px; border-radius:99px; border:1px solid var(--border); color:var(--dim); }
+    .guide li.ok { border-color:var(--green); color:var(--text); }
+    .guide li.ok::before { content:'✓ '; color:var(--green); }
+    .guide p { flex:1; min-width:220px; font-size:15px; font-weight:600; }
+    .guide.alert { outline:2px solid var(--red); }
+    .guide small { color:var(--dim); width:100%; }
+
+    /* orientation pad */
+    .orient-left { display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .o-grid { border:0; padding:0; border-radius:0; grid-template-columns:repeat(3,60px); grid-template-rows:repeat(3,60px); gap:6px; }
+    .o-btn { position:relative; border-radius:12px; background:var(--surface2); color:var(--text); }
+    .o-btn svg { width:28px; height:28px; fill:currentColor; }
+    .o-btn.active { border:2px solid var(--accent); color:var(--accent); }
+    .o-btn.shown::after { content:''; position:absolute; top:5px; right:5px; width:9px; height:9px; border-radius:50%; background:var(--green); }
+    .o-rand { flex-direction:column; font-size:11px; line-height:1.2; border-radius:50%; }
+    .o-rand b { font-size:18px; }
+    #oState { font-size:13px; color:var(--dim); text-align:center; min-width:200px; }
+
+    /* detail pass: one spacing scale, consistent panels and states */
+    & { gap:12px; padding:0 12px 12px; }
+    header { margin:0 -12px; padding-inline:20px; gap:14px; }
+    .side.left,.side.right { background:none; border:0!important; }
+    .side .pane { padding:0 2px 0 0; gap:12px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+    .side .pane > * { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; margin:0; }
+    .sec { margin-bottom:10px; font-size:13px; line-height:1.3; }
+    main { gap:12px; }
+    .railcard,.dock,.guide,.inline-preview { border-radius:12px; }
+    .railcard { padding:12px 20px; }
+    .s-pos-val { font-size:40px; font-weight:500; line-height:1.1; }
+    .dock { padding:12px 16px; gap:20px 32px; }
+    button { transition:background-color .15s,border-color .15s,color .15s; }
+    button:not(:disabled):hover { border-color:var(--accent); }
+    button:focus-visible,input:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    button:disabled { opacity:.4; cursor:not-allowed; }
+    input[type=number],input[type=text] { min-height:40px; border-radius:8px; }
+    input[type=range] { accent-color:var(--accent); }
+    .dist-btn,.s-preset-btn { line-height:1.35; padding-block:10px; }
+    .stim-btn { min-height:60px; }
+    .guide { padding:12px 16px; }
+    .guide small { font-size:12px; }
+    header .estop-btn { min-width:150px; }
+    @media (max-width:800px) {
+      & { padding:0 8px 8px; } header { margin:0 -8px 8px; padding-inline:12px; gap:8px; }
+      #sysInfo { display:none; } .side.right { margin-top:12px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none!important; } }
+  
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes rail-fill-shine { from{background-position:0% 50%} to{background-position:220% 50%} }
+@keyframes rail-thumb-pulse { 0%,100%{transform:translateX(-50%) scale(1);opacity:1}
+      50%{transform:translateX(-50%) scale(1.25);opacity:0.85} }
+@keyframes cap-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,0.35)} 50%{box-shadow:0 0 0 4px rgba(229,72,77,0)} }
+@keyframes cap-blink { 0%{opacity:1} 100%{opacity:0.25} }
+
+/* Layout pass: the action bar fits one row, primary actions are larger, stop is readable. */
+.lc-ctl {
+  & { grid-template-columns: 290px minmax(0, 1fr) 310px; }
+  & main { justify-content: flex-start; }
+  & .inline-preview { flex: 0 0 auto; min-height: 0; gap: 12px; padding: 16px; }
+  & .inline-preview-box {
+    flex: none;
+    width: 100%;
+    height: clamp(280px, 42dvh, 560px);
+    aspect-ratio: auto;
+    border-color: var(--border);
+    border-radius: 8px;
+  }
+  & .inline-preview .sec { align-self: flex-start; margin-bottom: 0; }
+  & .ipv-badge { top: 12px; right: 14px; }
+  & .ipv-label { bottom: 12px; }
+  & .logo { letter-spacing: 0.18em; font-weight: 600; }
+  & .side .pane { padding: 0; }
+  & .dist-btn .d-raw, & .dist-btn .d-mm, & .dist-btn .d-ang { font-size: 11px; }
+  & .dist-btn.active .d-mm, & .dist-btn.active .d-ang { color: var(--dim); }
+  & .s-jog-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  & .s-jog-btn { min-height: 40px; }
+  & .s-cap-btns { gap: 6px; }
+  & .s-cap-btn { font-size: 12px; }
+  & input[type=range] { margin-block: 10px; height: 4px; }
+  & .step-btn { min-height: 40px; }
+  & .dock {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr);
+    align-items: center;
+    gap: 16px 24px;
+    padding: 12px 16px;
+  }
+  & .dock .hint { display: none; }
+  & .dock .stim-row { width: auto; grid-template-columns: 1fr; gap: 8px; }
+  & .dock .stim-btn { min-height: 48px; font-size: 15px; }
+  & .dock .stim-btn.stim-show { min-height: 72px; font-size: 18px; font-weight: 700; }
+  & .dock .ct-row { width: auto; grid-template-columns: 1fr; gap: 8px; }
+  & .dock .ct-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 13px;
+  }
+  & .dock .ct-swatch { margin: 0; flex-shrink: 0; }
+  & .o-grid { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); }
+  & #oState { min-width: 0; font-size: 12px; }
+
+  /* One Arduino connect control, in the Tablet Position header. */
+  & #tabletEmpty { display: none !important; }
+  & .serial-btn:not(.connected) { border-color: var(--accent); color: var(--accent); }
+
+  & header .s-jog-btn.estop-btn { background: var(--red); color: #fff; }
+  & header .s-jog-btn.estop-btn:disabled { background: var(--surface2); color: var(--dim); opacity: 1; }
+
+  @media (min-width: 801px) and (max-width: 1150px) {
+    & {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+      grid-template-columns: 280px minmax(0, 1fr);
+      grid-template-rows: 60px auto auto auto;
+      align-items: start;
+    }
+    & main { grid-row: 3 / 5; overflow: visible; }
+    & .side.left { grid-column: 1; grid-row: 3; }
+    & .side.right { grid-column: 1; grid-row: 4; }
+    & .pane { overflow: visible; }
+    & .dock { gap: 12px; padding: 12px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    & .o-grid { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+    & .dock .ct-btn { padding: 8px; gap: 6px; font-size: 12px; }
+  }
+
+  @media (max-width: 800px) {
+    & header { flex-wrap: wrap; height: auto; min-height: 60px; padding-block: 10px; }
+    & header .estop-btn { min-width: 110px; padding-inline: 12px; margin-left: auto; }
+    & .conn-pill { font-size: 11px; }
+    & .inline-preview { height: auto; }
+    & .inline-preview-box { height: clamp(140px, 18dvh, 200px); }
+    & .inline-preview { padding: 12px; gap: 8px; }
+    & .dock { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+    & .dock > :last-child { grid-column: 1 / -1; }
+    & .dock .ct-row { grid-template-columns: 1fr 1fr; }
+    & .orient-left { justify-self: center; }
+    & .o-grid { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+    & .guide p { min-width: 0; flex-basis: 100%; }
+    & .guide { gap: 6px; padding: 10px 12px; }
+    & .guide p { font-size: 13px; }
+    & .railcard { padding: 10px 16px; }
+    & .railcard .s-pos-val { font-size: 28px; }
+    & .railcard .s-rail-track { margin: 8px 0 20px; }
+    & .railcard .s-rail-wrap { margin-bottom: 0; }
+  }
+}
+
+/* Clinical console: restrained hierarchy; all stimulus and rig behaviour stays unchanged. */
+.lc-ctl {
+  & { grid-template-columns: 250px minmax(0, 1fr) 280px; gap: 16px; padding: 0 16px 16px; }
+  & header { margin-inline: -16px; padding-inline: 24px; }
+  & .console-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  & .logo { font-size: 13px; letter-spacing: .16em; }
+  & .console-subtitle { color: var(--dim); font-size: 12px; border-left: 1px solid var(--border); padding-left: 16px; }
+  & .theme-btn { width: 36px; height: 36px; border-radius: 10px; }
+  & .conn-pill { padding: 6px 10px; border: 1px solid var(--border); border-radius: 20px; letter-spacing: 0; }
+  & .conn-dot.live { box-shadow: none; }
+  & .railcard { grid-template-columns: 170px 150px minmax(0, 1fr); gap: 2px 20px; padding: 14px 20px; }
+  & .rail-heading { grid-column: 1; grid-row: 1 / span 2; font-size: 13px; font-weight: 650; }
+  & .rail-heading span { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: var(--dim); }
+  & .railcard .s-pos-row, & .railcard .s-pos-sub { grid-column: 2; }
+  & .railcard .s-rail-wrap { grid-column: 3; }
+  & .railcard .s-pos-val { font-size: 30px; font-variant-numeric: tabular-nums; }
+  & .panel-heading { display: flex; align-items: center; gap: 8px; padding: 2px 2px 12px; font-size: 12px; font-weight: 650; }
+  & .panel-heading > span { color: var(--dim); font-size: 10px; letter-spacing: .08em; }
+  & .side .pane { gap: 12px; }
+  & .side .pane > * { padding: 14px; }
+  & .sec { font-size: 12px; letter-spacing: .015em; }
+  & .plate-ref-cell { padding: 9px 8px; }
+  & .plate-ref-cell.nrm.active, & .plate-ref-cell.ext.active { background: var(--accent-bg); border-color: var(--accent); }
+  & .plate-ref-cell.active .prc-label, & .plate-ref-cell.active .prc-val { color: var(--accent); }
+  & .plate-ref-cell.ext.active .prc-label, & .plate-ref-cell.nrm.active .prc-label { color: var(--accent); }
+  & .plate-ref-cell.active .prc-sub { color: var(--text); }
+  & .plate-ref-cell .prc-sub { opacity: 1; }
+  & .dist-grid { gap: 8px; }
+  & .dist-btn { min-height: 78px; padding: 10px 6px; }
+  & .dist-btn .d-cm { font-size: 18px; font-weight: 650; }
+  & .dist-btn.active { background: var(--accent-bg); border-color: var(--accent); }
+  & .dist-btn .d-raw, & .dist-btn .d-mm, & .dist-btn .d-ang { line-height: 1.4; }
+  & .field-row .fval, & .info-row .ival { font-variant-numeric: tabular-nums; font-weight: 600; }
+  & .info-row { padding-block: 4px; }
+  & .info-row + .info-row { border-top: 1px solid var(--border); }
+  & .guide { background: var(--surface); border: 1px solid var(--border); gap: 8px 12px; padding: 12px 16px; }
+  & .guide p { font-size: 13px; font-weight: 500; line-height: 1.5; min-width: 180px; }
+  & .guide small { font-size: 11px; }
+  & .guide li { padding: 3px 8px; font-size: 11px; }
+  & .guide li.ok { background: var(--accent-bg); }
+  & main { gap: 14px; }
+  & .inline-preview { padding: 16px; gap: 12px; }
+  & .preview-heading { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 12px; }
+  & .preview-heading .sec { margin-bottom: 3px; font-size: 14px; }
+  & .preview-heading span { color: var(--dim); font-size: 11px; }
+  & .preview-note { border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; flex-shrink: 0; }
+  & .inline-preview-box { height: clamp(240px, 30dvh, 460px); border-radius: 10px; }
+  & .ipv-badge { border: 1px solid var(--border); border-radius: 5px; padding: 3px 7px; font-size: 10px; }
+  & .dock { grid-template-columns: minmax(120px, 1fr) auto minmax(140px, 1fr); gap: 18px; padding: 16px; align-items: start; }
+  & .dock .sec { margin-bottom: 12px; }
+  & .dock .stim-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; min-height: 48px; }
+  & .dock .stim-btn.stim-show { min-height: 64px; font-size: 17px; }
+  & .stim-btn kbd { font: 10px var(--sans); border: 1px solid currentColor; border-radius: 4px; padding: 2px 5px; opacity: .65; }
+  & .dock .ct-btn { background: var(--surface2); color: var(--text); border-color: var(--border); letter-spacing: 0; }
+  & .dock .ct-btn.active { border-color: var(--accent); background: var(--accent-bg); box-shadow: inset 3px 0 var(--accent); }
+  & .ct-swatch { width: 18px; height: 18px; }
+  & .o-grid { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); gap: 5px; }
+  & .o-btn { border-radius: 9px; }
+  & .o-btn svg { width: 25px; height: 25px; }
+  & #oState { max-width: 150px; min-height: 32px; font-size: 11px; line-height: 1.5; }
+  & .slider-panel { border: 0; background: transparent; }
+  & .slider-hdr { border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+  & .slider-hdr-label { letter-spacing: .03em; font-size: 11px; }
+  & .serial-btn { min-height: 34px; font-size: 11px; padding-inline: 8px; }
+  & .slider-body { padding: 12px 0 0; }
+  & .s-preset-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  & .s-preset-btn { min-height: 48px; }
+  & .s-preset-btn .spb-raw { font-size: 10px; }
+  & .s-cap-btns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  & #capExportBtn { grid-column: 1 / -1; }
+  & .s-cap-btn { padding: 8px 6px; min-height: 40px; }
+  & .capture-heading { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  & button:disabled { opacity: .55; }
+  & .s-cap-name::placeholder { color: var(--dim); }
+  & summary { padding: 0; font-size: 12px; }
+  & details[open] summary { padding-bottom: 12px; }
+
+  @media (min-width: 801px) and (max-width: 1150px) {
+    & { grid-template-columns: 250px minmax(0, 1fr); gap: 12px; padding: 0 12px 12px; }
+    & header { margin-inline: -12px; }
+    & .inline-preview-box { height: clamp(220px, 28dvh, 320px); }
+    & .dock { gap: 12px; padding: 12px; }
+    & .dock .stim-btn { font-size: 14px; }
+    & .dock .ct-btn { min-height: 48px; }
+    & .railcard { grid-template-columns: 150px 130px minmax(0, 1fr); }
+  }
+
+  @media (max-width: 800px) {
+    & { padding: 0 10px 10px; }
+    & header { margin-inline: -10px; padding: 10px 12px; gap: 8px; }
+    & .console-brand { display: none; }
+    & .conn-pill { padding: 4px 8px; }
+    & .railcard { display: grid; grid-template-columns: 120px minmax(0, 1fr); padding: 10px 12px; gap: 4px 12px; }
+    & .rail-heading { grid-column: 1; grid-row: 1; }
+    & .rail-heading span { display: none; }
+    & .railcard .s-pos-row { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+    & .railcard .s-pos-sub { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+    & .railcard .s-rail-wrap { grid-column: 1 / -1; grid-row: 3; }
+    & .railcard .s-pos-val { font-size: 24px; }
+    & .guide { padding: 10px 12px; }
+    & .guide p { flex-basis: 100%; }
+    & .inline-preview { padding: 12px; }
+    & .inline-preview-box { height: 140px; }
+    & .dock { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px; }
+    & .dock > :last-child { grid-column: 1 / -1; }
+    & .dock .ct-row { grid-template-columns: 1fr 1fr; }
+    & .dock .ct-btn { font-size: 11px; gap: 6px; padding: 8px; }
+    & .dock .sec { margin-bottom: 8px; }
+    & .panel-heading { padding: 12px 2px 8px; }
+  }
+}
+
+/* Precision rail: a passive readout driven only by Arduino position updates. */
+.lc-ctl {
+  & .railcard .s-rail-wrap { position: relative; padding: 18px 14px 0; min-width: 0; }
+  & .rail-motion-label { position: absolute; top: 0; right: 14px; color: var(--dim); font-size: 10px; letter-spacing: .02em; }
+  & .rail-motion-label::before { content: "Waiting for position"; }
+  & .s-rail-wrap:has(.s-rail-thumb:not([hidden])) .rail-motion-label::before { content: "Position received"; }
+  & .s-rail-wrap:has(.s-rail-thumb.moving:not([hidden])) .rail-motion-label { color: var(--accent); }
+  & .s-rail-wrap:has(.s-rail-thumb.moving:not([hidden])) .rail-motion-label::before { content: "● Moving"; }
+  & .railcard .s-rail-track { height: 6px; margin: 16px 0 34px; border: 0; background: var(--muted); border-radius: 999px; }
+  & .s-rail-track::before { content: ""; position: absolute; inset: -8px -1px; border-inline: 2px solid var(--dim); pointer-events: none; }
+  & .s-rail-track::after { content: ""; position: absolute; top: 13px; left: 0; right: 0; height: 5px; background: repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 5%); pointer-events: none; }
+  & .s-rail-fill { position: relative; background: var(--accent); opacity: 1; border-radius: inherit; transition: width 180ms linear; }
+  & .s-rail-fill.moving { animation: none; }
+  & .s-rail-thumb { top: -8px; width: 22px; height: 22px; border: 3px solid var(--accent); border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 4px var(--surface), 0 2px 6px var(--border); z-index: 2; transition: left 180ms linear; will-change: left; }
+  & .s-rail-thumb::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--accent); }
+  & .s-rail-thumb::after { content: ""; position: absolute; left: 7px; top: 24px; width: 2px; height: 7px; background: var(--accent); }
+  & .s-rail-thumb.moving { animation: none; box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px var(--accent-bg); }
+  & #railTicks i { top: 13px; height: 9px; padding-top: 12px; border-left-width: 1px; font-size: 10px; }
+  & .s-rail-labels { font-size: 10px; gap: 8px; }
+  @media (max-width: 800px) {
+    & .inline-preview-box { height: 110px; }
+    & .railcard .s-rail-wrap { padding-top: 10px; }
+    & .guide { gap: 5px; }
+    & .preview-heading .sec { margin-bottom: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .s-rail-thumb, & .s-rail-fill { transition: none; }
+  }
+}
+
+/* Fix: preview keeps the patient screen's 3:4 shape; all controls fit a 1366x768 screen */
+.lc-ctl.lc-ctl .inline-preview-box { width:auto; max-width:100%; align-self:center; aspect-ratio:3/4; height:300px; flex:none; }
+@media (min-width:1151px) {
+  .lc-ctl.lc-ctl .railcard { padding-block:8px; }
+  .lc-ctl.lc-ctl main { display:grid; grid-template-columns:minmax(0,1fr) 270px; grid-template-rows:auto auto; align-content:start; gap:12px; }
+  .lc-ctl.lc-ctl .guide { grid-column:1/-1; }
+  .lc-ctl.lc-ctl .inline-preview-box { height:clamp(300px, calc(100dvh - 370px), 640px); }
+  .lc-ctl.lc-ctl .dock { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:14px; padding:14px; }
+  .lc-ctl.lc-ctl .dock .sec { margin-bottom:6px; }
+  .lc-ctl.lc-ctl .orient-left { align-self:center; }
+}
+@media (min-width:1151px) {
+  .lc-ctl.lc-ctl .dock { gap:8px; }
+  .lc-ctl.lc-ctl .dock .stim-row { grid-template-columns:1fr 1fr; }
+  .lc-ctl.lc-ctl .dock .stim-btn, .lc-ctl.lc-ctl .dock .stim-btn.stim-show { min-height:52px; font-size:14px; padding:8px; }
+  .lc-ctl.lc-ctl .stim-btn kbd { display:none; }
+  .lc-ctl.lc-ctl .dock .ct-row { grid-template-columns:1fr 1fr; }
+  .lc-ctl.lc-ctl .dock .ct-btn { font-size:11px; padding:6px; gap:6px; min-height:44px; }
+  .lc-ctl.lc-ctl .o-rand { font-size:9px; }
+}
+@media (max-width:800px) { .lc-ctl.lc-ctl .inline-preview-box { height:220px; } }
+
+/* Control order: orientation, contrast, then show/blank */
+.lc-ctl.lc-ctl .dock > :nth-child(2) { order:1; }
+.lc-ctl.lc-ctl .dock > :nth-child(3) { order:2; }
+.lc-ctl.lc-ctl .dock > :nth-child(1) { order:3; }
+@media (max-width:800px) {
+  .lc-ctl.lc-ctl .dock { display:flex; flex-direction:column; align-items:stretch; }
+  .lc-ctl.lc-ctl .orient-left { align-self:center; }
+}
+
+.lc-ctl .hold-row { display:grid; gap:4px; margin-top:8px; font-size:12px; }
+.lc-ctl .hold-row input { width:100%; min-height:38px; padding:0 10px; }
+.lc-ctl #holdState { color:var(--accent); font-weight:600; min-height:14px; }
+
+/* Side view replaces the flat rail bar */
+.lc-ctl.lc-ctl .railcard .s-rail-wrap { display:none; }
+.lc-ctl.lc-ctl .railcard { padding:8px 18px; }
+.lc-ctl #sideView { grid-column:2; grid-row:1 / span 3; width:100%; height:154px; color:var(--dim); }
+.lc-ctl #sideView text { fill:currentColor; font-size:11px; font-weight:600; }
+.lc-ctl #sideView .sv-note { font-weight:400; font-size:10px; }
+.lc-ctl #sideView path, .lc-ctl #sideView rect, .lc-ctl #sideView circle { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.lc-ctl #sideView .sv-beam { fill:currentColor; fill-opacity:.18; stroke-width:1.2; }
+.lc-ctl #sideView .sv-belt { stroke-dasharray:5 4; stroke-width:2.4; }
+.lc-ctl #sideView .sv-motor { fill:currentColor; fill-opacity:.35; }
+.lc-ctl #sideView .sv-sight { stroke-dasharray:3 5; stroke-width:1.2; }
+.lc-ctl #sideView .sv-person path { stroke-width:2.6; }
+.lc-ctl #sideView .sv-person .sv-hair, .lc-ctl #sideView .sv-dot { fill:currentColor; fill-opacity:.2; }
+.lc-ctl #sideView .sv-rest { color:var(--accent); }
+.lc-ctl #sideView .sv-dim { stroke-width:1; }
+.lc-ctl #sideView .sv-car rect { color:var(--accent); fill:var(--accent); fill-opacity:.18; stroke:var(--accent); }
+.lc-ctl #sideView .sv-car circle { stroke:var(--accent); }
+.lc-ctl #sideView .sv-plane { cursor:pointer; outline:none; }
+.lc-ctl #sideView .sv-plane.on, .lc-ctl #sideView .sv-plane:focus-visible { color:var(--accent); }
+.lc-ctl #sideView .sv-plane.on .sv-plate { fill:currentColor; fill-opacity:.3; stroke-width:2.8; }
+.lc-ctl #sideView .sv-plane .sv-hit { stroke:none; fill:transparent; }
+.lc-ctl #svCarriage { transition:transform .2s linear; }
+.lc-ctl #svCarriage.unknown { opacity:.45; }
+@media (max-width:800px) { .lc-ctl #sideView { height:auto; margin-top:8px; } }
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard #sideView { grid-column:3; grid-row:1 / span 3; }
+}
+.lc-ctl #sideView .sv-plane rect:not(.sv-plate) { stroke:none; fill:transparent; }
+
+/* Fit pass: whole page in one screen on laptops and desktops */
+.lc-ctl.lc-ctl .railcard { padding:4px 16px; }
+.lc-ctl #toast { top:auto !important; bottom:16px !important; }
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard { grid-template-columns:200px minmax(0,1fr); column-gap:16px; }
+  .lc-ctl.lc-ctl .railcard #sideView { grid-column:2; grid-row:1 / span 3; height:150px; }
+}
+@media (min-width:1151px) {
+  .lc-ctl.lc-ctl .inline-preview-box { height:clamp(200px, calc(100dvh - 478px), 600px); }
+  .lc-ctl.lc-ctl main { gap:8px; }
+  .lc-ctl.lc-ctl .guide { padding-block:8px; }
+  .lc-ctl.lc-ctl .dock { gap:6px; padding:10px; }
+}
+@media (min-width:1151px) and (max-height:780px) {
+  .lc-ctl.lc-ctl .o-grid { grid-template-columns:repeat(3,36px); grid-template-rows:repeat(3,36px); gap:4px; }
+  .lc-ctl.lc-ctl .o-btn { width:36px; height:36px; min-height:0; }
+  .lc-ctl.lc-ctl .o-rand { font-size:8px; }
+  .lc-ctl.lc-ctl .guide small, .lc-ctl.lc-ctl #oState { display:none; }
+  .lc-ctl.lc-ctl .dock .stim-btn, .lc-ctl.lc-ctl .dock .ct-btn { min-height:40px; }
+  .lc-ctl.lc-ctl .railcard #sideView { height:128px; }
+}
+@media (max-width:800px) {
+  .lc-ctl.lc-ctl .railcard { display:flex; flex-direction:column; align-items:center; padding:8px; }
+  .lc-ctl.lc-ctl .railcard #sideView { width:100%; height:auto; order:5; }
+}
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard > .rail-heading { grid-column:1 !important; grid-row:1 !important; align-self:end; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-row { grid-column:1 !important; grid-row:2 !important; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-sub { grid-column:1 !important; grid-row:3 !important; align-self:start; }
+}
+@media (min-width:1151px) { .lc-ctl.lc-ctl .inline-preview-box { height:clamp(200px, calc(100dvh - 432px), 620px); } }
+@media (min-width:801px) and (max-height:900px) {
+  .lc-ctl.lc-ctl .ll-sub, .lc-ctl.lc-ctl .dist-btn .d-raw, .lc-ctl.lc-ctl .dist-btn .d-ang { display:none; }
+  .lc-ctl.lc-ctl .dist-btn { padding:5px 4px; min-height:0; }
+  .lc-ctl.lc-ctl .dist-btn .d-cm { font-size:15px; }
+  .lc-ctl.lc-ctl .live-link-row { padding-block:6px; }
+  .lc-ctl.lc-ctl .side .pane > * { padding:10px; }
+  .lc-ctl.lc-ctl .side .sec { margin-bottom:5px; }
+  .lc-ctl.lc-ctl .hold-row { margin-top:4px; gap:2px; }
+  .lc-ctl.lc-ctl .hold-row input { min-height:32px; }
+  .lc-ctl.lc-ctl #holdState:empty { display:none; }
+}
+
+/* Readout sits under the heading, larger; rail takes the rest */
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard { grid-template-columns:230px minmax(0,1fr); align-content:center; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-row, .lc-ctl.lc-ctl .railcard > .s-pos-sub { justify-self:start; text-align:left; margin:0; }
+  .lc-ctl.lc-ctl .railcard .s-pos-val { font-size:52px; line-height:1.05; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-sub { font-size:13px; white-space:nowrap; }
+}
+/* 01 Test setup: visual plane and distance choices */
+.lc-ctl .plane-art { display:block; width:100%; height:34px; margin-bottom:4px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.lc-ctl .plane-art .hit { fill:currentColor; fill-opacity:.35; stroke-width:3; }
+.lc-ctl .plane-art .dim { opacity:.35; }
+.lc-ctl .d-icon { display:block; margin:0 auto 2px; fill:currentColor; }
+.lc-ctl .d-slot { display:flex; align-items:center; justify-content:center; height:28px; }
+.lc-ctl.lc-ctl #paneTest .eff-row, .lc-ctl.lc-ctl #paneTest .plane-info, .lc-ctl.lc-ctl #paneTest .dist-btn .d-raw, .lc-ctl.lc-ctl #paneTest .dist-btn .d-ang { display:none; }
+
+/* Graphic polish */
+.lc-ctl #sideView #svCone { fill:var(--accent); fill-opacity:.13; stroke:var(--accent); stroke-width:1; stroke-opacity:.45; }
+.lc-ctl #sideView #svDist { fill:var(--accent); font-size:11px; font-weight:700; }
+.lc-ctl #sideView .sv-beam { fill-opacity:.3; }
+.lc-ctl #sideView .sv-motor { fill-opacity:.6; }
+.lc-ctl #sideView .sv-car rect { fill-opacity:.9; }
+.lc-ctl #sideView .sv-car circle { fill:#fff; stroke:var(--accent); }
+.lc-ctl #sideView .sv-car, .lc-ctl #sideView .sv-plate { filter:drop-shadow(0 2px 2px rgb(0 0 0 / .22)); }
+.lc-ctl #sideView #svP2 .sv-plate { fill:#14161f; fill-opacity:1; }
+.lc-ctl #sideView #svP2 .sv-screen { stroke:#7fd4ff; stroke-width:3; }
+.lc-ctl #sideView #svP1 .sv-plate { stroke-dasharray:none; }
+.lc-ctl #sideView #svP2.on .sv-plate { stroke:var(--accent); }
+.lc-ctl #sideView .sv-person path { fill:none; }
+.lc-ctl #sideView .sv-person .sv-hair { fill:currentColor; fill-opacity:.35; }
+
+/* Jog buttons follow the drawing: patient on the right */
+.lc-ctl #sBtnBwd { order:1; } .lc-ctl #sBtnHome { order:2; } .lc-ctl #sBtnFwd { order:3; }
+.lc-ctl.lc-ctl .dock > .answers { order:4; }
+.lc-ctl .ans-row { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+.lc-ctl .ans-row button { min-height:40px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); color:var(--text); font-size:16px; cursor:pointer; }
+.lc-ctl .ans-row small { display:block; font-size:9px; color:var(--dim); }
+@media (min-width:801px) and (max-height:900px) {
+  .lc-ctl.lc-ctl .plane-art { height:22px; margin-bottom:0; }
+  .lc-ctl.lc-ctl .d-slot { height:18px; }
+  .lc-ctl.lc-ctl .d-icon { max-width:18px; }
+  .lc-ctl.lc-ctl #paneTest { gap:8px; }
+}
+
+/* Speed control */
+.lc-ctl .speed-box { margin:10px 0; padding:10px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; }
+.lc-ctl .speed-head { display:flex; justify-content:space-between; align-items:baseline; font-weight:600; font-size:13px; }
+.lc-ctl #speedVal { color:var(--accent); font-size:18px; }
+.lc-ctl #speedSlider { width:100%; accent-color:var(--accent); }
+.lc-ctl .speed-chips { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+.lc-ctl .speed-chips button { min-height:30px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
+.lc-ctl .speed-chips button.on { border-color:var(--accent); color:var(--accent); font-weight:700; }
+.lc-ctl .speed-note { margin-top:5px; font-size:11px; color:var(--dim); min-height:14px; }
+
+/* Depth-match & marker panel */
+.lc-ctl .match-row { display:grid; grid-template-columns:1fr 1.6fr 1fr; gap:4px; }
+.lc-ctl .match-row button { min-height:40px; border:1px solid var(--border); border-radius:8px;
+  background:var(--surface2); color:var(--text); font-family:var(--mono); font-size:13px; cursor:pointer; }
+.lc-ctl .match-row button:hover { border-color:var(--accent); }
+.lc-ctl .match-row small { display:block; font-size:9px; color:var(--dim); }
+.lc-ctl .match-row input { background:var(--bg); border:1px solid var(--border); border-radius:8px;
+  color:var(--text); font-family:var(--mono); font-size:11px; padding:0 10px; min-width:0; }
+.lc-ctl .match-row input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+.lc-ctl .tog-row .tog-sub { display:block; font-size:9px; opacity:.55; letter-spacing:.03em; margin-top:1px; }
+.lc-ctl .fval-input { width:92px; background:var(--bg); border:1px solid var(--border); border-radius:6px;
+  color:var(--text); font-family:var(--mono); font-size:12px; padding:2px 8px; text-align:right; }
+.lc-ctl .fval-input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+
+/* ── Module views (launcher → /controller?mode=lightspace|aa|settings|full) ── */
+.lc-ctl[data-mode="settings"] .sec-stimulus,
+.lc-ctl[data-mode="settings"] .orient-left,
+.lc-ctl:not([data-mode="full"]) .sec-contrast,
+.lc-ctl:not([data-mode="full"]) .sec-autorot,
+.lc-ctl:not([data-mode="full"]) .dock > .answers:not(#matchPanel):not(#aaPanel) { display:none; }
+/* calibration lives in the Settings module (and the full version) */
+.lc-ctl[data-mode="lightspace"] details,
+.lc-ctl[data-mode="aa"] details { display:none; }
+.lc-ctl[data-mode="lightspace"] .sec-angsize,
+.lc-ctl[data-mode="lightspace"] #aaPanel,
+.lc-ctl[data-mode="settings"] #aaPanel,
+.lc-ctl[data-mode="settings"] #matchPanel { display:none; }
+.lc-ctl[data-mode="settings"] #capSection,
+.lc-ctl[data-mode="settings"] #distSection,
+.lc-ctl[data-mode="aa"] #distSection { display:none; }
+.lc-ctl.lc-ctl #sideView .sv-plane .sv-plate { fill:#d5d9e0; fill-opacity:1; stroke:#8a93a3; stroke-width:1.5; stroke-dasharray:3 2; }
+.lc-ctl.lc-ctl #sideView .sv-plane.on .sv-plate { fill:#1a73e8; stroke:#8ec2ff; stroke-width:3; stroke-dasharray:none; }
+.lc-ctl.lc-ctl #sideView .sv-plane text { fill:#7b8494; font-weight:500; }
+.lc-ctl.lc-ctl #sideView .sv-plane.on text { fill:#1a73e8; font-weight:800; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell { border:2px dashed #9aa3b2; background:#eef0f4; color:#4b5363; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell * { color:#4b5363; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell.active { border:3px solid #0b57d0; background:#1a73e8; color:#fff; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell.active * { color:#fff; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell::after { content:"Not used"; display:block; font-weight:600; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell.active::after { content:"✓ Use this plane"; font-weight:800; }
+.lc-ctl .locked { cursor:not-allowed; }
+.lc-ctl .aa-step { border-top:1px solid var(--border); padding:8px 0; }
+.lc-ctl .aa-line { display:flex; gap:6px; align-items:flex-end; margin-top:6px; }
+.lc-ctl .aa-line > * { flex:1; min-width:0; min-height:40px; }
+.lc-ctl #aaPanel input { width:100%; font-size:18px; }
+.lc-ctl #aaGoBtn:not(:disabled), .lc-ctl #aaRecBtn { background:#1565c0; border-color:#64b5f6; color:#fff; font-weight:700; }
+.lc-ctl #aaState { font-size:14px; padding:8px; border-left:4px solid #64b5f6; }
+.lc-ctl #aaList { white-space:pre-wrap; font-variant-numeric:tabular-nums; margin-top:4px; }
+.lc-ctl #exportKind { grid-column:1/-1; min-height:36px; background:#14161f; color:#fff; border:1px solid var(--border); border-radius:6px; }
+</style>
+</head>
+<body>
+<!-- Replace public/controller.html in the supplied project. Start its server.js,
+     then open /controller in Chrome or Edge. The server supplies Socket.IO.
+     Arduino Web Serial needs localhost or HTTPS. No pairing code is required. -->
+<div id="controller" class="lc-ctl" data-theme="dark"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+/* ── Simulation mode (?sim=1) ────────────────────────────────────────────
+   Replaces navigator.serial with a virtual Arduino that speaks the Slider
+   firmware protocol (auto-home on first command, GOTO, SPEED, web jog,
+   estop handshake), so the whole console — capture, events, CSV — can be
+   exercised without the rig. Optional &simspeed=N runs the virtual rail
+   N× faster than real time. Without ?sim=1 this block does nothing. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.get("sim") !== "1") return;
+  var SPEED = parseFloat(q.get("simspeed")) || 1;
+  var fw = {
+    calibrated: false, cm: 100, estop: false, buf: "", timer: null,
+    jogWatch: null, moving: null, lastPos: 0, keepalive: 0, userCmS: 0, out: null,
+    min: 36, max: 132,
+    send: function (line) { if (fw.out) fw.out(line); },
+    pos: function () { fw.send(fw.calibrated ? "POS:" + fw.cm.toFixed(2) + "\n" : "UNHOMED\n"); },
+    tick: function () {
+      var m = fw.moving, t = Math.min(1, (performance.now() - m.t0) / m.dur);
+      fw.cm = m.from + (m.to - m.from) * t;
+      if (performance.now() - fw.lastPos >= 100) { fw.lastPos = performance.now(); fw.pos(); }
+      if (t >= 1) fw.finish();
+    },
+    finish: function () {
+      clearInterval(fw.timer); fw.timer = null;
+      if (fw.jogWatch) { clearInterval(fw.jogWatch); fw.jogWatch = null; }
+      if (fw.moving && fw.moving.kind !== "jog") fw.cm = fw.moving.to;
+      else if (fw.moving && Math.abs(fw.cm - fw.moving.from) < 0.1)   // MIN_JOG_STEPS floor
+        fw.cm = fw.moving.from + (fw.moving.to < fw.moving.from ? -0.1 : 0.1);
+      fw.moving = null;
+      fw.pos(); fw.send("STATE:IDLE\n"); fw.send("s02\n");
+    },
+    stop: function () { if (fw.timer) clearInterval(fw.timer); fw.timer = null; fw.moving = null; },
+    startMove: function (target, vCmS, kind) {
+      target = Math.min(fw.max, Math.max(fw.min, target));
+      var dist = Math.abs(target - fw.cm);
+      if (kind === "goto" && dist < 0.3) { fw.pos(); return; }   // "already there"
+      fw.stop();
+      fw.moving = { from: fw.cm, to: target, t0: performance.now(),
+                    dur: dist / (vCmS * SPEED) * 1000, kind: kind };
+      fw.send("STATE:MOVING\n"); fw.send("s01\n"); fw.lastPos = 0;
+      fw.timer = setInterval(fw.tick, 25);
+    },
+    home: function () {
+      fw.stop();
+      fw.send("STATE:MOVING\n"); fw.send("s01\n");
+      var ms = Math.abs(fw.max - 0.2 - fw.cm) / (2.25 * SPEED) * 1000 + 600;
+      setTimeout(function () {
+        fw.cm = fw.max - 0.2; fw.calibrated = true;
+        fw.pos(); fw.send("STATE:IDLE\n"); fw.send("s02\n");
+      }, ms);
+    },
+    command: function (line) {
+      if (fw.timer) {                                  // mid-move: only estop / jog keepalive / speed
+        if (line === "ESTOP") {
+          fw.stop(); fw.estop = true;
+          fw.send("ESTOP\n"); fw.send("s05\n"); fw.pos(); fw.send("STATE:IDLE\n"); fw.send("s02\n");
+        } else if (line === "JOG_FWD" || line === "JOG_BWD") {
+          fw.keepalive = performance.now();
+        } else if (line.indexOf("SPEED ") === 0) {
+          var v = parseFloat(line.slice(6));
+          if (v >= 0.2 && v <= 4) fw.userCmS = v;
+        } else { fw.finish(); }                        // JOG_STOP etc. brakes the move
+        return;
+      }
+      if (line.indexOf("SPEED ") === 0) {              // panel speed setting
+        var v2 = parseFloat(line.slice(6));
+        if (v2 >= 0.2 && v2 <= 4) fw.userCmS = v2;
+        return;
+      }
+      if (line.indexOf("EVENT ") === 0) {               // PowerRef trigger passthrough
+        fw.send("s" + line.slice(6) + "\n"); return;
+      }
+      if (line.indexOf("CAL ") === 0) {                 // rail limits → EEPROM
+        var cv = line.slice(4).split(",");
+        var cmn = parseFloat(cv[0]), cmx = parseFloat(cv[1]);
+        if (isFinite(cmn) && isFinite(cmx) && cmn >= 10 && cmx > cmn + 5 && cmx <= 250) {
+          fw.min = cmn; fw.max = cmx;
+          fw.send("CFG:" + cmn.toFixed(1) + "," + cmx.toFixed(1) + "\n");
+        } else fw.send("WARN:Bad CAL values\n");
+        return;
+      }
+      if (fw.estop && line !== "ESTOP" && line !== "ESTOP_CLEAR") {
+        if (line !== "ESTOP") fw.send("WARN:E-Stop active — send ESTOP_CLEAR to resume\n");
+        return;
+      }
+      if (line === "ESTOP")     { fw.estop = true; fw.send("ESTOP\n"); fw.send("s05\n"); fw.pos(); return; }
+      if (line === "ESTOP_CLEAR"){ fw.estop = false; fw.send("READY\n"); fw.pos(); return; }
+      if (line === "STATUS") {
+        fw.send("CFG:" + fw.min.toFixed(1) + "," + fw.max.toFixed(1) + "\n");
+        if (fw.calibrated) { fw.pos(); if (fw.estop) fw.send("ESTOP\n"); }
+        else fw.home();                                // first command auto-homes, like serialTick()
+        return;
+      }
+      if (!fw.calibrated) { fw.home(); return; }
+      if (line === "HOME")    { fw.home(); return; }
+      if (line === "JOG_STOP"){ fw.pos(); return; }
+      if (line === "JOG_FWD" || line === "JOG_BWD") {
+        var to = line === "JOG_FWD" ? fw.min : fw.max;
+        fw.moving = { from: fw.cm, to: to, t0: performance.now(),
+                      dur: Math.abs(to - fw.cm) / ((fw.userCmS || 3) * SPEED) * 1000, kind: "jog" };
+        fw.send("STATE:MOVING\n"); fw.send("s01\n"); fw.lastPos = 0; fw.keepalive = performance.now();
+        fw.timer = setInterval(fw.tick, 25);
+        fw.jogWatch = setInterval(function () {        // link lost → brake
+          if (performance.now() - fw.keepalive > 500) fw.finish();
+        }, 50);
+        return;
+      }
+      if (line.indexOf("GOTO ") === 0) {
+        var t = parseFloat(line.slice(5));
+        if (!(t >= fw.min && t <= fw.max)) {
+          fw.send("WARN:" + (t < fw.min ? "Below minimum " + fw.min + "cm — got " : "Above maximum " + fw.max + "cm — got ")
+                  + t.toFixed(1) + "cm\n");
+          return;
+        }
+        fw.startMove(t, fw.userCmS || 3.75, "goto");
+        return;
+      }
+    }
+  };
+  var encoder = new TextEncoder(), decoder = new TextDecoder();
+  var readerCtrl = null, readable = null;
+  fw.out = function (line) {
+    if (readerCtrl) { try { readerCtrl.enqueue(encoder.encode(line)); } catch (e) {} }
+  };
+  var mockPort = {
+    open: async function () { setTimeout(function () { fw.send("#BOOT\n"); }, 1200); },
+    close: async function () {},
+    get readable() {
+      if (!readable) readable = new ReadableStream({ start: function (c) { readerCtrl = c; } });
+      return readable;
+    },
+    get writable() {
+      var w = new WritableStream({
+        write: function (chunk) {
+          fw.buf += decoder.decode(chunk);
+          var i;
+          while ((i = fw.buf.indexOf("\n")) >= 0) {
+            var line = fw.buf.slice(0, i).trim();
+            fw.buf = fw.buf.slice(i + 1);
+            if (line) fw.command(line);
+          }
+        }
+      });
+      Object.defineProperty(mockPort, "writable", { value: w, configurable: true });
+      return w;
+    }
+  };
+  Object.defineProperty(navigator, "serial", {
+    configurable: true,
+    value: {
+      requestPort: function () { return Promise.resolve(mockPort); },
+      addEventListener: function () {},
+      removeEventListener: function () {}
+    }
+  });
+  window.__simSend = function (line) {   // test hook: inject protocol lines
+    if (line.indexOf("BTN:") === 0) {
+      fw.send(line + "\n");
+      if (line === "BTN:MATCH") fw.send("s03\n");
+    }
+    else fw.command(line);
+  };
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = document.createElement("div");
+    b.textContent = "SIMULATED RAIL · sim=1" + (SPEED !== 1 ? " · ×" + SPEED + " speed" : "");
+    b.setAttribute("style", "position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:9999;"
+      + "background:#5b3a1f;color:#ffd28a;border:1px solid #8a6a3f;border-radius:6px;padding:3px 12px;"
+      + "font:600 11px/1.7 ui-monospace,monospace;letter-spacing:.08em;pointer-events:none;");
+    document.body.appendChild(b);
+  });
+})();
+</script>
+<script>
+(() => {
+  // ../tmp/controller-export/source/controller-markup.ts
+  var CONTROLLER_MARKUP = `<header>
+  <div class="console-brand"><div class="logo">LANDOLT<em>·</em>C</div><a id="backLauncher" href="/" style="display:inline-flex;align-items:center;min-height:36px;padding:0 12px;margin-right:8px;border:2px solid #1a73e8;border-radius:8px;color:#1a73e8;font-weight:700;text-decoration:none;white-space:nowrap">← Launcher</a><span class="console-subtitle">Operator console</span></div>
+  <div class="rot-badge" id="rotBadge"><span class="pulse"></span>AUTO</div>
+  <button class="theme-btn" id="themeBtn" title="Toggle day/night" aria-label="Toggle day/night theme" aria-pressed="false">☀️</button>
+  <button class="s-jog-btn estop-btn" id="sBtnEstop" disabled aria-label="Emergency stop">⛔ STOP</button>
+  <span id="sysInfo"></span>
+  <div class="conn-pill">
+    <div class="conn-dot" id="connDot"></div>
+    <span id="connLabel" aria-live="polite">Connecting…</span>
+  </div>
+</header>
+
+  <div class="railcard">
+<svg id="sideView" viewBox="0 0 720 154" role="group" aria-label="Side view of slider rail, planes and patient, not to scale">
+  <text x="716" y="11" class="sv-note" text-anchor="end">Side view · not to scale</text>
+  <rect class="sv-beam" x="14" y="21" width="570" height="10" rx="2"/>
+  <path class="sv-belt" d="M14 15H584M14 37H584"/>
+  <g class="sv-pulley"><circle cx="14" cy="26" r="11"/><path id="svPulA" d="M6 26h16M14 18v16"/></g><g class="sv-pulley"><circle cx="584" cy="26" r="11"/><path id="svPulB" d="M576 26h16M584 18v16"/></g>
+  <rect class="sv-motor" x="598" y="15" width="24" height="22" rx="4"/>
+  <text x="14" y="52" class="sv-note" text-anchor="middle">A4</text><text x="584" y="52" class="sv-note" text-anchor="middle">A5</text><text x="610" y="49" class="sv-note" text-anchor="middle">motor</text>
+  <path class="sv-sight" d="M20 78H638"/>
+  <g transform="translate(605.2 42) scale(.8)" class="sv-person">
+    <path d="M52 30C56 10 98 8 102 38c2 14-4 22-9 27l1 17c14 4 22 14 24 40"/>
+    <path d="M52 30c0 7 1 9-1 13l-7 13 7 2-1 6 3 3-2 4c0 8 6 10 17 8l2 14c-12 7-18 17-20 31"/>
+    <path class="sv-hair" d="M52 30c8 2 17-2 21-8 2 12 9 14 15 18-1 9 2 17 5 25 7-7 11-16 9-27-4-30-46-28-50-8z"/>
+    <path d="M77 47c6-6 12 2 6 9-2 3-5 3-7 1"/><circle class="sv-dot" cx="56" cy="45" r="2"/>
+    <path class="sv-rest" d="M38 24v60M38 27h15M38 79h19M38 84v12l8 26"/>
+  </g>
+  <text x="678" y="153" text-anchor="middle">Patient</text>
+  <path id="svCone" d=""/>
+  <g id="svCarriage">
+    <path class="sv-rod" d="M58 36V63M0 63H130"/>
+    <circle class="sv-joint" cx="58" cy="63" r="3"/><g class="sv-car" transform="translate(58 0)"><rect x="-24" y="12" width="48" height="26" rx="7"/><circle cx="-12" cy="18" r="3.5"/><circle cx="12" cy="18" r="3.5"/><circle cx="-12" cy="32" r="3.5"/><circle cx="12" cy="32" r="3.5"/></g>
+    <g class="sv-plane" id="svP2" role="button" tabindex="0" aria-label="Select plane 2">
+      <rect class="sv-hit" x="-22" y="52" width="44" height="66"/>
+      <rect class="sv-plate" x="-7" y="60" width="14" height="48" rx="4"/>
+      <path class="sv-screen" d="M3 70V98"/>
+      <text x="0" y="140" text-anchor="middle">Plane 2</text>
+    </g>
+    <g class="sv-plane" id="svP1" role="button" tabindex="0" aria-label="Select plane 1">
+      <rect class="sv-hit" x="108" y="52" width="44" height="66"/>
+      <rect class="sv-plate" x="126" y="60" width="8" height="48" rx="3"/>
+      <text x="130" y="140" text-anchor="middle">Plane 1</text>
+    </g>
+    <path class="sv-dim" d="M0 112v12M58 112v12M130 112v12M2 118H8M50 118H56M60 118H73M115 118H128"/>
+    <text id="svGap2" x="94" y="122" text-anchor="middle" class="sv-note">15 cm</text><text id="svGap" x="29" y="122" text-anchor="middle" class="sv-note">29 cm</text>
+  </g>
+  <text id="svDist" x="130" y="10"></text>
+</svg>
+<div class="rail-heading">Rail position<span>Arduino · live readout</span></div><div class="s-pos-row">
+          <span class="s-pos-val" id="sliderPosVal">---</span>
+          <span class="s-pos-unit">cm eff</span>
+        </div>
+        <div class="s-pos-sub">
+          <span class="eff">raw —</span> · <span class="ang">⌀ — mm @ —′</span>
+        </div>
+        <div class="s-rail-wrap" data-testid="rail-visualization" aria-label="Live Arduino rail position">
+          <div class="rail-motion-label" aria-hidden="true"></div>
+          <div class="s-rail-track">
+            <div class="s-rail-fill" id="sRailFill" style="width:0%"></div>
+            <div class="s-rail-thumb" id="sRailThumb" style="left:0%"></div>
+            <div id="railTicks"></div>
+          </div>
+          <div class="s-rail-labels"><span id="railMax"></span><span id="railMin"></span></div>
+          <div id="sRawLine" class="s-raw-line"></div>
+        </div>
+        </div>
+<main>
+  <div class="guide">
+    <ol><li id="gDisp">Display</li><li id="gArd">Arduino</li><li id="gStim">Stimulus</li></ol>
+    <p id="gMsg" aria-live="polite"></p>
+    <small>↑ closer, ↓ farther (hold) · + − size · M match · T marker · Esc emergency stop</small>
+  </div>
+  <div class="inline-preview">
+      <div class="preview-heading"><div class="sec">Live preview</div></div>
+      <div class="inline-preview-box" id="previewBox">
+        <div class="ipv-c" id="previewC">
+          <svg id="previewSvg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">
+            <path id="previewPath" d="M 97.9796,20 A 100,100 0 1,1 97.9796,-20 L 56.5685,-20 A 60,60 0 1,0 56.5685,20 Z" transform="translate(100 100)" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div class="ipv-badge" id="previewBadge">BLANK</div>
+      </div>
+    </div>
+  <div class="dock">
+  <div class="sec-stimulus">
+    <div class="sec" style="margin-top:22px">Stimulus</div>
+    <div class="stim-row">
+      <button class="stim-btn stim-show" id="btnShow" aria-label="▶ Show"><span>▶ Show</span><kbd>Space</kbd></button>
+      <button class="stim-btn" id="btnBlank" aria-label="⬛ Blank"><span>⬛ Blank</span><kbd>B</kbd></button>
+    </div>
+  </div>
+    <div class="orient-left">
+      <div class="sec">Orientation</div>
+      <div class="o-grid">
+        <div></div>
+        <button class="o-btn" data-deg="270">↑</button>
+        <div></div>
+        <button class="o-btn" data-deg="180">←</button>
+        <button class="o-btn o-rand active" id="oRandBtn"><b>↻</b>Random</button>
+        <button class="o-btn" data-deg="0">→</button>
+        <div></div>
+        <button class="o-btn" data-deg="90">↓</button>
+        <div></div>
+      </div>
+    <div id="oState"></div>
+    </div>
+  <div class="sec-contrast">
+    <div class="sec">Contrast Mode</div>
+    <div class="ct-row">
+      <button class="ct-btn ct-pos active" id="ctPos"><div class="ct-swatch sw-pos"></div>White on Black</button>
+      <button class="ct-btn ct-neg" id="ctNeg"><div class="ct-swatch sw-neg"></div>Black on White</button>
+    </div>
+  </div>
+
+  </div>
+</main>
+
+<section class="side left" aria-label="Test setup"><div class="panel-heading"><span>01</span>Test setup</div>
+  <div class="pane" id="paneTest">
+  <div>
+    <div class="sec">Plate plane</div>
+    <div class="plate-ref" id="plateRef">
+      <div class="plate-ref-cell nrm" data-plane="normal" role="button" tabindex="0">
+        <span class="prc-label">1st plane</span>
+        <span class="prc-sub">patient-side</span>
+        <span class="prc-val" id="refNrm">7.0 cm</span>
+      </div>
+      <div class="plate-ref-cell ext active" data-plane="extended" role="button" tabindex="0">
+        <span class="prc-label">2nd plane</span>
+        <span class="prc-sub">rod-side</span>
+        <span class="prc-val" id="refExt">36.0 cm</span>
+      </div>
+    </div>
+    <div class="plane-info">
+      <span>Eff: <span class="pi-eff" id="piEff">—</span> cm</span>
+      <span class="pi-delta" id="piDelta" style="display:none">Δ plate offset</span>
+    </div>
+    <div class="live-link-row on" id="liveLinkRow" title="Click to toggle">
+      <span class="ll-pulse"></span>
+      <span class="ll-label">LIVE SIZE LINK<span class="ll-sub">C size tracks slider in real time</span></span>
+      <button class="toggle-sm on" id="liveLinkToggle" style="pointer-events:none"></button>
+    </div>
+    <div id="holdState" aria-live="polite"></div>
+    <div id="distSection">
+    <div class="sec" style="margin-top:10px">Distance</div>
+    <div class="dist-grid" id="distGrid">
+      <button class="dist-btn" data-dist="0.45" data-mm="6.55">
+        <span class="d-cm">45 cm</span>
+        <span class="d-raw">raw 45</span>
+        <span class="d-mm">⌀ 6.55 mm</span>
+        <span class="d-ang">≈ 50.04′</span>
+      </button>
+      <button class="dist-btn" data-dist="0.58" data-mm="8.44">
+        <span class="d-cm">58 cm</span>
+        <span class="d-raw">raw 58</span>
+        <span class="d-mm">⌀ 8.44 mm</span>
+        <span class="d-ang">≈ 50.02′</span>
+      </button>
+      <button class="dist-btn" data-dist="0.81" data-mm="11.78">
+        <span class="d-cm">81 cm</span>
+        <span class="d-raw">raw 81</span>
+        <span class="d-mm">⌀ 11.78 mm</span>
+        <span class="d-ang">≈ 49.99′</span>
+      </button>
+      <button class="dist-btn active" data-dist="1.30" data-mm="18.91">
+        <span class="d-cm">130 cm</span>
+        <span class="d-raw">raw 130</span>
+        <span class="d-mm">⌀ 18.91 mm</span>
+        <span class="d-ang">≈ 50.01′</span>
+      </button>
+    </div>
+    </div>
+  </div>
+
+  <div class="sec-angsize">
+    <div class="sec">Angular Size (full diameter)</div>
+    <div class="field">
+      <div class="field-row"><span>Degrees</span><input type="number" id="angInput" class="fval-input" aria-label="Angular size in degrees" min="0.2" max="3" step="0.001" value="0.833"></div>
+      <input type="range" id="angSlider" aria-label="Angular size in degrees" min="0.2" max="3.0" step="0.001" value="0.833">
+    </div>
+    <div class="step-row">
+      <button class="step-btn" data-adelta="-0.1">−0.1°</button>
+      <button class="step-btn" data-adelta="-0.05">−.05</button>
+      <button class="step-btn" data-adelta="+0.05">+.05</button>
+      <button class="step-btn" data-adelta="+0.1">+0.1°</button>
+    </div>
+    <div class="info-card">
+      <div class="info-row"><span>Gap (arcmin)</span><span class="ival" id="iGap">—</span></div>
+      <div class="info-row"><span>Phys. diameter</span><span class="ival" id="iMm">—</span></div>
+      <div class="info-row big"><span>Snellen</span><span class="ival" id="iSnellen">—</span></div>
+      <div class="info-row"><span>logMAR</span><span class="ival" id="iLogmar">—</span></div>
+    </div>
+  </div>
+
+  <div class="sec-autorot">
+    <div class="sec">Auto-Rotate</div>
+    <div class="tog-row">
+      <span class="tog-label">Enabled</span>
+      <button class="toggle on" id="autorotToggle" aria-label="Toggle auto-rotation"></button>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <div class="field-row"><span>Interval</span><span class="fval" id="intervalVal">2.0 s</span></div>
+      <input type="range" id="intervalSlider" aria-label="Auto-rotation interval" min="0.5" max="10" step="0.5" value="2">
+    </div>
+  </div>
+
+  <details><summary>Calibration</summary>
+<div id="paneSetup">
+  <div>
+    <p class="hint">Verify against the plate before testing.</p>
+    <div class="calib-row">
+      <div class="calib-field">
+        <label for="calOff2">Plane 2 offset</label>
+        <input type="number" id="calOff2" step="0.1" value="0">
+      </div>
+      <div class="calib-field">
+        <label for="calOff1">Plane 1 offset</label>
+        <input type="number" id="calOff1" step="0.1" value="28">
+      </div>
+      <div class="calib-field">
+        <label for="calMin">Rail min (raw)</label>
+        <input type="number" id="calMin" step="0.1" value="36">
+      </div>
+      <div class="calib-field">
+        <label for="calMax">Rail max (raw)</label>
+        <input type="number" id="calMax" step="0.1" value="132">
+      </div>
+    </div>
+    <div class="hint" style="margin-top:6px">
+      eff = raw − offset. Plane 2 offset 0 means eff = raw.
+      Plane 1 offset 28 means eff = raw − 28.
+      Edit if your plate's faces measure differently.
+    </div>
+    <div class="calib-row" style="margin-top:14px">
+      <div class="calib-field">
+        <label for="holdCm">Stop resizing below (cm)</label>
+        <input type="number" id="holdCm" min="1" max="132" step="0.5" placeholder="Off">
+      </div>
+    </div>
+    <div class="hint" style="margin-top:6px">Closer than this, the C keeps its size. Off when empty; resets on reload.</div>
+  </div>
+
+  </div>
+</details>
+  </div>
+  </section>
+<section class="side right" aria-label="Tablet and measurements"><div class="panel-heading"><span>02</span>Tablet & measurements</div>
+  <div class="pane" id="tabletPanel">
+  <div id="tabletContent">
+    <div class="empty-state" id="tabletEmpty"><div class="es-sub">Arduino not connected. Connect it to move the tablet.</div>
+      <button class="serial-btn" id="serialBtnEmpty">Connect</button></div>
+    <div class="slider-panel">
+      <div class="slider-hdr">
+        <span class="slider-hdr-label">Arduino Serial</span>
+        <span class="serial-dot" id="serialDot"></span>
+        <button class="serial-btn" id="serialBtn">Connect</button>
+      </div>
+      <div class="slider-body">
+        <div class="speed-box">
+          <div class="speed-head"><label for="speedSlider">Movement speed</label><output id="speedVal">2.0 cm/s</output></div>
+          <input type="range" id="speedSlider" min="0.2" max="4" step="0.1" value="2">
+          <div class="speed-chips"><button type="button" data-speed="0.5">0.5</button><button type="button" data-speed="1">1</button><button type="button" data-speed="2">2</button><button type="button" data-speed="3">3</button></div>
+          <div class="speed-note" id="speedNote"></div>
+        </div>
+        <div class="sec" style="margin-top:8px" id="gotoLabel">Manual position (eff cm)</div>
+        <div class="s-goto-row">
+          <input type="number" class="s-goto-input" id="sGotoInput" aria-label="Manual position in effective centimetres" min="36" max="132" step="0.1" placeholder="36–132 cm eff…" disabled>
+          <button class="s-goto-btn" id="sBtnGoto" disabled>Go</button>
+        </div>
+        <div class="s-jog-row" style="margin-top:8px">
+          <button class="s-jog-btn" id="sBtnFwd" disabled title="Move 0.1 cm toward patient">Closer →</button>
+          <button class="s-jog-btn home-jog" id="sBtnHome" disabled>⌂ Home</button>
+
+          <button class="s-jog-btn" id="sBtnBwd" disabled title="Move 0.1 cm toward home">← Farther</button>
+        </div>
+        <div id="capSection">
+        <div class="sec capture-heading">Measurement capture</div>
+        <div class="s-cap-row">
+          <input type="text" class="s-cap-name" id="capNameInput" aria-label="Measurement name" placeholder="e.g. subject-01 acuity" maxlength="60" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="s-cap-btns">
+          <button class="s-cap-btn" id="capStartBtn">Start Capture</button>
+          <button class="s-cap-btn" id="capStopBtn" disabled>Stop Capture</button>
+          <select id="exportKind" aria-label="What to export"><option value="full">Full log (all rows)</option><option value="events">Events only (no heartbeat or position rows)</option><option value="answers">Responses, matches and markers</option></select>
+          <button class="s-cap-btn" id="capExportBtn" disabled>Export CSV</button>
+        </div>
+        <div class="s-cap-status state-idle" id="capStatus" aria-live="polite">
+          <span><span class="cap-dot"></span><span id="capStateText">Idle</span></span>
+          <span id="capCount">0 rows</span>
+        </div>
+        <div class="s-link-row">
+          <span class="s-link-label">Auto-snap distance on settle</span>
+          <button class="toggle-sm on" id="sliderLinkToggle" aria-label="Auto-snap distance on settle"></button>
+        </div>
+        <div class="no-serial-warn" id="noSerialWarn" style="display:none">
+          ⚠ Web Serial requires Chrome or Edge (desktop).
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+  </section>
+
+
+<div class="toast" id="toast"></div>
+`;
+
+  // ../tmp/controller-export/source/optics.ts
+  var DEVICE_PPI = 300;
+  var PANEL_WIDTH_PX = 1404;
+  var C_PATH = "M 97.9796,20 A 100,100 0 1,1 97.9796,-20 L 56.5685,-20 A 60,60 0 1,0 56.5685,20 Z";
+  function calcAngDeg(distM, physM) {
+    return 2 * Math.atan(physM / (2 * distM)) * (180 / Math.PI);
+  }
+  function calcPhysMm(distM, angDeg) {
+    const rad = angDeg * Math.PI / 180;
+    return 2 * distM * Math.tan(rad / 2) * 1000;
+  }
+
+  // ../tmp/controller-export/source/rail.ts
+  function defaultCalib() {
+    return { MIN_SLIDER_CM: 36, MAX_SLIDER_CM: 132, PLANE_OFFSET: { extended: 0, normal: 28 } };
+  }
+  function rawCmToEffCm(c, mode, rawCm) {
+    return Math.max(0, rawCm - c.PLANE_OFFSET[mode]);
+  }
+  function effCmToRawCm(c, mode, effCm) {
+    return effCm + c.PLANE_OFFSET[mode];
+  }
+  function presetEff(c, mode, base) {
+    return Math.round((base + c.PLANE_OFFSET.extended - c.PLANE_OFFSET[mode]) * 10) / 10;
+  }
+  function presetReachable(c, mode, effCm) {
+    const raw = effCmToRawCm(c, mode, effCm);
+    return raw >= c.MIN_SLIDER_CM && raw <= c.MAX_SLIDER_CM;
+  }
+  function clampPreset(c, mode, effCm) {
+    const desiredRaw = effCmToRawCm(c, mode, effCm);
+    const clampedRaw = Math.min(c.MAX_SLIDER_CM, Math.max(c.MIN_SLIDER_CM, desiredRaw));
+    const eff = clampedRaw - c.PLANE_OFFSET[mode];
+    return { raw: clampedRaw, eff, clamped: Math.abs(clampedRaw - desiredRaw) > 0.01 };
+  }
+  function planeMinEff(c, mode) {
+    return c.MIN_SLIDER_CM - c.PLANE_OFFSET[mode];
+  }
+
+  // ../tmp/controller-export/source/transport.ts
+  function createTransport(role, h) {
+    const socket = window.io();
+    socket.on("connect", () => {
+      socket.emit("register", role);
+      h.onConnect?.();
+    });
+    socket.on("disconnect", () => h.onDisconnect?.());
+    socket.on("connect_error", () => h.onDisconnect?.());
+    socket.on("status", (data) => {
+      h.onPeers?.({ displays: Number(data.displays) || 0, controllers: 0 });
+    });
+    socket.on("command", (data) => h.onCommand?.(data));
+    socket.on("slider_position", (data) => {
+      if (typeof data.cm === "number" && Number.isFinite(data.cm))
+        h.onSliderPosition?.(data);
+    });
+    return {
+      sendCommand(cmd) {
+        socket.emit("command", cmd);
+      },
+      sendSliderPosition(cm) {
+        socket.emit("slider_position", { cm });
+      },
+      close() {
+        socket.removeAllListeners();
+        socket.disconnect();
+      }
+    };
+  }
+
+  // ../tmp/controller-export/source/controller-app.ts
+  var ORIENTS = [0, 90, 180, 270];
+  var O_NAMES = { 0: "right", 90: "down", 180: "left", 270: "up" };
+  var SLIDER_PRESETS = [
+    { cm: 45, distM: 0.45, mm: 6.55 },
+    { cm: 58, distM: 0.58, mm: 8.44 },
+    { cm: 81, distM: 0.81, mm: 11.78 },
+    { cm: 125, distM: 1.25, mm: 18.18 },
+    { cm: 130, distM: 1.3, mm: 18.91 }
+  ];
+  var SNAP_TOLERANCE_CM = 4;
+  var SETTLE_MS = 400;
+  var TIMEOUT_GOTO_MS = 12000;
+  var TIMEOUT_HOME_MS = 60000;
+  var TIMEOUT_JOG_MS = 2000;
+  var SAMPLE_MS = 500;
+  var JOG_HOLD_MS = 80;
+  var MOVING_THRESHOLD_CM = 0.05;
+  var MOVING_QUIET_MS = 280;
+  var errMsg = (e) => e instanceof Error ? e.message : String(e);
+  function mountController(root) {
+    root.innerHTML = CONTROLLER_MARKUP;
+    // ── Module view: the launcher opens /controller?mode=lightspace|aa|settings|full ──
+    const MODE = new URLSearchParams(location.search).get("mode") || "full";
+    root.setAttribute("data-mode", MODE);
+    const ac = new AbortController;
+    const sig = { signal: ac.signal };
+    let disposed = false;
+    const intervals = new Set;
+    const every = (fn, ms) => {
+      const t = setInterval(fn, ms);
+      intervals.add(t);
+      return t;
+    };
+    const stopEvery = (t) => {
+      if (t === null)
+        return;
+      clearInterval(t);
+      intervals.delete(t);
+    };
+    const clearT = (t) => {
+      if (t !== null)
+        clearTimeout(t);
+    };
+    function $(id) {
+      const el = root.querySelector(`#${id}`);
+      if (!el)
+        throw new Error(`Controller markup is missing #${id}`);
+      return el;
+    }
+    const $$ = (sel) => Array.from(root.querySelectorAll(sel));
+    const text = (id, value) => {
+      $(id).textContent = value;
+    };
+    const storageGet = (k) => {
+      try {
+        return localStorage.getItem(k);
+      } catch {
+        return null;
+      }
+    };
+    const storageSet = (k, v) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch {}
+    };
+    const lightMq = window.matchMedia("(prefers-color-scheme: light)");
+    const storedTheme = storageGet("lcTheme");
+    let currentTheme = storedTheme === "dark" || storedTheme === "light" ? storedTheme : lightMq.matches ? "light" : "dark";
+    const themeBtn = $("themeBtn");
+    function applyTheme(t, persist) {
+      currentTheme = t;
+      root.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "☀️" : "\uD83C\uDF19";
+      themeBtn.setAttribute("aria-pressed", t === "light" ? "true" : "false");
+      if (persist)
+        storageSet("lcTheme", t);
+    }
+    applyTheme(currentTheme, storedTheme !== null);
+    themeBtn.addEventListener("click", () => applyTheme(currentTheme === "dark" ? "light" : "dark", true));
+    lightMq.addEventListener("change", (e) => {
+      if (!storageGet("lcTheme"))
+        applyTheme(e.matches ? "light" : "dark", false);
+    }, sig);
+    const P = {
+      distM: 1.3,
+      angSizeDeg: 0.833,
+      negativeContrast: false,
+      randomOrient: true,
+      orientDeg: 0,
+      autoRotate: true,
+      intervalSec: 2
+    };
+    let realDistM = P.distM, holdCm = 0;
+    {   // module settings persist across pages (Settings module writes these)
+      const savedAng = parseFloat(storageGet("lcAngSize") ?? "");
+      if (Number.isFinite(savedAng)) P.angSizeDeg = Math.min(3, Math.max(0.2, savedAng));
+    }
+    Object.defineProperty(P, "distM", {
+      get: () => Math.max(realDistM, holdCm / 100),
+      set: (v) => { realDistM = v; }
+    });
+    let trialActive = false;
+    let currentOrient = 0;
+    let autoRotTimer = null;
+    const LOCKED_PLANE = MODE === "aa" ? "normal" : MODE === "lightspace" ? "extended" : null;
+    let planeMode = LOCKED_PLANE || "extended";
+    for (const c of root.querySelectorAll("#plateRef .plate-ref-cell")) {
+      c.classList.toggle("active", c.dataset.plane === planeMode);
+      c.classList.toggle("locked", !!LOCKED_PLANE && c.dataset.plane !== LOCKED_PLANE);
+    }
+    for (const [id, m] of [["svP1", "normal"], ["svP2", "extended"]])
+      root.querySelector("#" + id)?.classList.toggle("locked", !!LOCKED_PLANE && m !== LOCKED_PLANE);
+    let liveLinkOn = true;
+    const CALIB = defaultCalib();
+    let sliderPosCm = null;
+    const rawCmToEffCm2 = (rawCm) => rawCmToEffCm(CALIB, planeMode, rawCm);
+    const effCmToRawCm2 = (effCm) => effCmToRawCm(CALIB, planeMode, effCm);
+    const presetEff2 = (base) => presetEff(CALIB, planeMode, base);
+    const presetReachable2 = (effCm) => presetReachable(CALIB, planeMode, effCm);
+    const clampPreset2 = (effCm) => clampPreset(CALIB, planeMode, effCm);
+    const planeLabel = () => planeMode === "normal" ? "1" : "2";
+    const gapArcminNow = () => P.angSizeDeg / 5 * 60;
+    let toastT = null;
+    const toastEl = $("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearT(toastT);
+      toastT = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+    const previewBox = $("previewBox");
+    const previewSvg = $("previewSvg");
+    const previewPath = $("previewPath");
+    const previewBadge = $("previewBadge");
+    const previewState = {
+      visible: false,
+      orientation: 0,
+      negativeContrast: false,
+      angSizeDeg: P.angSizeDeg,
+      distM: P.distM
+    };
+    let previewBoxSize = 0;
+    function refreshPreviewBoxSize() {
+      previewBoxSize = Math.min(previewBox.offsetWidth, previewBox.offsetHeight);
+    }
+    function renderPreview() {
+      const s = previewState;
+      previewBox.className = "inline-preview-box" + (s.negativeContrast ? " neg" : "") + (!s.visible ? " blank" : "");
+      previewBadge.textContent = s.visible ? s.negativeContrast ? "NEG" : "POS" : "BLANK";
+      previewPath.setAttribute("fill", s.negativeContrast ? "#000" : "#fff");
+      if (previewBoxSize === 0)
+        return;
+      const distM = s.distM || P.distM || 1.3;
+      const devPx = calcPhysMm(distM, s.angSizeDeg) / 25.4 * DEVICE_PPI;
+      const px = previewBox.clientWidth * devPx / PANEL_WIDTH_PX;
+      previewSvg.style.width = px + "px";
+      previewSvg.style.height = px + "px";
+      previewPath.setAttribute("transform", `translate(100 100) rotate(${s.orientation})`);
+    }
+    const connDot = $("connDot");
+    const connLabel = $("connLabel");
+    let transport = null;
+    function connectDisplay() {
+      transport?.close();
+      connDot.className = "conn-dot";
+      connLabel.textContent = "Connecting…";
+      transport = createTransport("controller", {
+        onPeers: ({ displays: n }) => {
+          if (n === 0 && trialActive) {
+            blankStimulus();
+            showToast("Display lost. Press Show after it reconnects.");
+          }
+          if (n > 0 && !trialActive && !leftoverCleared) transport?.sendCommand({ type: "blank" });
+          if (n > 0) leftoverCleared = true;
+          connDot.className = "conn-dot" + (n > 0 ? " live" : "");
+          connLabel.textContent = n === 0 ? "No display" : `${n} display${n > 1 ? "s" : ""} live`;
+        },
+        onDisconnect: () => {
+          connDot.className = "conn-dot";
+          connLabel.textContent = "Disconnected";
+        },
+        onSliderPosition: (data) => {
+          if (serialConnected)
+            return;
+          updateSliderUI(data.cm);
+          if (sliderLinkOn && captureState !== "capturing")
+            snapToNearestPreset(data.cm);
+        }
+      });
+    }
+    let onStimulus = null;
+    let leftoverCleared = false;
+    function cmd(obj) {
+      onStimulus?.(obj);
+      transport?.sendCommand(obj);
+      switch (obj.type) {
+        case "show":
+          previewState.visible = true;
+          previewState.orientation = obj.orientation ?? previewState.orientation;
+          previewState.negativeContrast = obj.negativeContrast ?? false;
+          previewState.angSizeDeg = obj.angSizeDeg ?? previewState.angSizeDeg;
+          previewState.distM = obj.distM ?? previewState.distM;
+          break;
+        case "rotate":
+          previewState.orientation = obj.orientation;
+          break;
+        case "blank":
+          previewState.visible = false;
+          break;
+        case "config":
+          if (obj.angSizeDeg !== undefined)
+            previewState.angSizeDeg = obj.angSizeDeg;
+          if (obj.distM !== undefined)
+            previewState.distM = obj.distM;
+          break;
+      }
+      renderPreview();
+    }
+    const firstFrame = requestAnimationFrame(() => {
+      refreshPreviewBoxSize();
+      renderPreview();
+    });
+    const ro = new ResizeObserver(() => {
+      refreshPreviewBoxSize();
+      renderPreview();
+    });
+    ro.observe(previewBox);
+    const angSlider = $("angSlider");
+    const angInput = $("angInput");
+    function syncAngInput() {
+      if (document.activeElement !== angInput)
+        angInput.value = P.angSizeDeg.toFixed(3);
+    }
+    angInput.addEventListener("input", () => {
+      const v = parseFloat(angInput.value);
+      if (Number.isFinite(v)) nudgeAngle(v - P.angSizeDeg);   // same path as the +/− keys
+    });
+    angInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.stopPropagation(); angInput.blur(); }
+    });
+    angInput.addEventListener("blur", syncAngInput);
+    function syncAngSlider() {
+      angSlider.value = String(P.angSizeDeg);
+      syncAngInput();
+      storageSet("lcAngSize", String(P.angSizeDeg));
+      previewState.angSizeDeg = P.angSizeDeg;
+      previewState.distM = P.distM;
+      renderPreview();
+    }
+    function updateInfo() {
+      const gapArcmin = gapArcminNow();
+      const physMm = calcPhysMm(P.distM, P.angSizeDeg);
+      const snellenD = Math.round(6 * gapArcmin);
+      const logmar = Math.log10(gapArcmin);
+      text("iGap", gapArcmin.toFixed(2) + "′");
+      text("iMm", physMm.toFixed(2) + " mm");
+      text("iSnellen", `6/${snellenD}`);
+      text("iLogmar", (logmar >= 0 ? "+" : "") + logmar.toFixed(2));
+    }
+    angSlider.addEventListener("input", () => {
+      P.angSizeDeg = +angSlider.value;
+      syncAngInput();
+      updateInfo();
+      cmd({ type: "config", angSizeDeg: P.angSizeDeg });
+    });
+    for (const btn of $$(".step-btn[data-adelta]")) {
+      btn.addEventListener("click", () => {
+        const delta = Number(btn.dataset["adelta"]);
+        P.angSizeDeg = Math.max(0.2, Math.min(3, Math.round((P.angSizeDeg + delta) * 1000) / 1000));
+        syncAngSlider();
+        updateInfo();
+        cmd({ type: "config", angSizeDeg: P.angSizeDeg });
+      });
+    }
+    updateInfo();
+    syncAngSlider();     // apply the persisted angular size to the slider + input
+    const ctPos = $("ctPos");
+    const ctNeg = $("ctNeg");
+    function setContrast(negative) {
+      P.negativeContrast = negative;
+      ctPos.classList.toggle("active", !negative);
+      ctNeg.classList.toggle("active", negative);
+      previewState.negativeContrast = negative;
+      renderPreview();
+      resend();
+    }
+    ctPos.addEventListener("click", () => setContrast(false));
+    ctNeg.addEventListener("click", () => setContrast(true));
+    const planeInfoEl = $("piEff");
+    const planeDeltaEl = $("piDelta");
+    const plateCells = $$("#plateRef .plate-ref-cell");
+    const posSubEl = root.querySelector(".s-pos-sub");
+    function refreshPlateRefLabels() {
+      text("refNrm", "min " + planeMinEff(CALIB, "normal").toFixed(1) + " cm");
+      text("refExt", "min " + planeMinEff(CALIB, "extended").toFixed(1) + " cm");
+    }
+    refreshPlateRefLabels();
+    function setPlaneMode(mode) {
+      if (mode !== "normal" && mode !== "extended")
+        return;
+      if (LOCKED_PLANE && mode !== LOCKED_PLANE)
+        return void showToast(`Use Plane ${LOCKED_PLANE === "normal" ? 1 : 2} for this test`);
+      if (planeMode === mode)
+        return;
+      const oldOff = CALIB.PLANE_OFFSET[planeMode];
+      planeMode = mode;
+      if (sliderPosCm === null)
+        P.distM = Math.max(0.01, realDistM + (oldOff - CALIB.PLANE_OFFSET[mode]) / 100);
+      for (const cell of plateCells)
+        cell.classList.toggle("active", cell.dataset["plane"] === mode);
+      refreshPlateRefLabels();
+      refreshPresetButtons();
+      refreshDistButtons();
+      updatePresetSubtitles();
+      updateDistCardSubtitles();
+      refreshEffectiveDistance();
+      syncAngSlider();
+      updateInfo();
+      cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+      refreshGotoRange();
+      showToast(`Plane ${mode === "normal" ? "1 (patient-side)" : "2 (rod-side)"} — offset ${CALIB.PLANE_OFFSET[mode].toFixed(1)} cm`);
+    }
+    for (const cell of plateCells) {
+      cell.addEventListener("click", () => setPlaneMode(cell.dataset["plane"]));
+      cell.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setPlaneMode(cell.dataset["plane"]);
+        }
+      });
+    }
+    const liveLinkRow = $("liveLinkRow");
+    const liveLinkToggle = $("liveLinkToggle");
+    liveLinkRow.addEventListener("click", () => {
+      liveLinkOn = !liveLinkOn;
+      liveLinkRow.className = "live-link-row" + (liveLinkOn ? " on" : "");
+      liveLinkToggle.className = "toggle-sm" + (liveLinkOn ? " on" : "");
+      if (liveLinkOn)
+        refreshEffectiveDistance();
+    });
+    // Rail stretches to whatever width the card gives it
+    const sv = document.getElementById("sideView");
+    let railW = 720;
+    function fitRail() {
+      const box = sv.getBoundingClientRect();
+      if (!box.height) return;
+      railW = Math.max(720, Math.round(box.width * 154 / box.height));
+      sv.setAttribute("viewBox", `0 0 ${railW} 154`);
+      const q = (sel) => sv.querySelector(sel), end = railW - 136;
+      q(":scope > text.sv-note").setAttribute("x", railW - 4);
+      q(".sv-beam").setAttribute("width", end - 14);
+      q(".sv-belt").setAttribute("d", `M14 15H${end}M14 37H${end}`);
+      q("#svPulB").previousElementSibling.setAttribute("cx", end);
+      q("#svPulB").setAttribute("d", `M${end - 8} 26h16M${end} 18v16`);
+      q(".sv-motor").setAttribute("x", end + 14);
+      const labels = sv.querySelectorAll(":scope > text");
+      labels[2].setAttribute("x", end);
+      labels[3].setAttribute("x", end + 26);
+      labels[4].setAttribute("x", railW - 42);
+      q(".sv-sight").setAttribute("d", `M20 78H${railW - 82}`);
+      q(".sv-person").setAttribute("transform", `translate(${railW - 114.8} 42) scale(.8)`);
+    }
+    new ResizeObserver(fitRail).observe(sv);
+    // Small pictures for the setup column (patient on the right, as above)
+    document.querySelectorAll("#plateRef > *").forEach((btn, i) => {
+      const x1 = 54, x2 = 26, on = i === 0 ? x1 : x2, off = i === 0 ? x2 : x1;
+      btn.insertAdjacentHTML("afterbegin",
+        `<svg class="plane-art" viewBox="0 0 100 34" aria-hidden="true"><path d="M8 5h58M${x2 + 13} 5V14M${x2} 14H${x1}"/><rect class="hit" x="${on - 3}" y="10" width="6" height="21" rx="2"/><rect class="dim" x="${off - 3}" y="10" width="6" height="21" rx="2"/><path d="M80 20q8-8 16 0q-8 8-16 0z"/></svg>`);
+    });
+    const distCards = [...document.querySelectorAll(".dist-btn")];
+    distCards.forEach((btn) => btn.insertAdjacentHTML("afterbegin",
+      `<span class="d-slot"><svg class="d-icon" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M98 20A100 100 0 1 1 98-20L57-20A60 60 0 1 0 57 20Z"/></svg></span>`));
+    function sizeDistIcons() {          // icon width follows the real diameter in mm
+      for (const btn of distCards) {
+        const mm = parseFloat(btn.querySelector(".d-mm").textContent.replace(/[^\d.]/g, "")) || 0;
+        btn.querySelector(".d-icon").style.width = `${Math.max(5, Math.min(28, mm * 1.4))}px`;
+      }
+    }
+    every(sizeDistIcons, 200);
+    const svCar = document.getElementById("svCarriage");
+    const svPlanes = [document.getElementById("svP1"), document.getElementById("svP2")];
+    svPlanes.forEach((g, i) => {
+      const pick = () => document.querySelectorAll("#plateRef > *")[i].click();
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick(); }
+      });
+    });
+    // Rig constant: the carriage sight reference sits 13 cm in front of plane 2's
+    // plate; the remaining plane-1↔plane-2 gap fills the second label.
+    const CARRIAGE_TO_PLANE2_CM = 13;
+    function drawSideView() {
+      const first = planeMode === "normal";
+      svPlanes[0].classList.toggle("on", first);
+      svPlanes[1].classList.toggle("on", !first);
+      const min = CALIB.MIN_SLIDER_CM, span = CALIB.MAX_SLIDER_CM - min;
+      const f = sliderPosCm === null ? 0.5 : Math.max(0, Math.min(1, (sliderPosCm - min) / span));
+      svCar.style.transform = `translateX(${railW - 260 - f * (railW - 332)}px)`;   // patient is on the right
+      // pulleys and belt follow the real position: one pulley turn per 4 cm
+      const cm = sliderPosCm === null ? 0 : sliderPosCm;
+      for (const [id, x] of [["svPulA", 14], ["svPulB", railW - 136]])
+        document.getElementById(id).setAttribute("transform", `rotate(${-(cm % 4) * 90} ${x} 26)`);
+      document.querySelector("#sideView .sv-belt").style.strokeDashoffset = `${cm * 8}px`;
+      svCar.classList.toggle("unknown", sliderPosCm === null);
+      document.getElementById("svGap").textContent =
+        `${CARRIAGE_TO_PLANE2_CM} cm`;
+      document.getElementById("svGap2").textContent =
+        `${CALIB.PLANE_OFFSET.normal - CALIB.PLANE_OFFSET.extended - CARRIAGE_TO_PLANE2_CM} cm`;
+    }
+    every(drawSideView, 100);
+    function drawSight() {
+      const first = planeMode === "normal", known = sliderPosCm !== null;
+      const cone = document.getElementById("svCone"), label = document.getElementById("svDist");
+      let txt = "Position unknown";
+      if (known) {
+        const min = CALIB.MIN_SLIDER_CM, span = CALIB.MAX_SLIDER_CM - min;
+        const f = Math.max(0, Math.min(1, (sliderPosCm - min) / span));
+        const x = railW - 260 - f * (railW - 332) + (first ? 134 : 7);
+        cone.setAttribute("d", `M${railW - 70} 78L${x} 62V106Z`);
+        const eff = sliderPosCm - CALIB.PLANE_OFFSET[planeMode];
+        txt = `Eye to Plane ${first ? 1 : 2}: ${eff.toFixed(1)} cm`;
+      } else cone.setAttribute("d", "");
+      if (label.textContent !== txt) label.textContent = txt;
+    }
+    every(drawSight, 100);
+    const holdInput = document.getElementById("holdCm");
+    function showHoldState() {
+      const active = holdCm > 0 && realDistM * 100 < holdCm;
+      const text = active ? `Size held at ${holdCm} cm` : "";
+      const el = document.getElementById("holdState");
+      if (el.textContent !== text) el.textContent = text;
+    }
+    holdInput.addEventListener("input", () => {
+      holdCm = Math.max(0, parseFloat(holdInput.value) || 0);
+      updateInfo();
+      renderPreview();
+      cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+      showHoldState();
+    });
+    every(showHoldState, 150);
+    function refreshEffectiveDistance() {
+      if (sliderPosCm === null) {
+        updatePlaneInfo();
+        updatePosSub();
+        return;
+      }
+      P.distM = rawCmToEffCm2(sliderPosCm) / 100;
+      previewState.distM = P.distM;
+      updateInfo();
+      updatePlaneInfo();
+      updatePosSub();
+      renderPreview();
+      if (liveLinkOn)
+        cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+    }
+    const railTicks = $("railTicks");
+    const sRailThumb = $("sRailThumb");
+    const sRailFill = $("sRailFill");
+    function drawRail() {
+      const min = CALIB.MIN_SLIDER_CM;
+      const max = CALIB.MAX_SLIDER_CM;
+      railTicks.replaceChildren(...[45, 58, 81, 130].filter((cm) => presetReachable2(presetEff2(cm))).map((cm) => {
+        const tick = document.createElement("i");
+        tick.style.left = `${(max - cm - CALIB.PLANE_OFFSET.extended) / (max - min) * 100}%`;
+        tick.textContent = String(presetEff2(cm));
+        return tick;
+      }));
+      text("railMax", `Home, raw ${max}`);
+      text("railMin", `raw ${min}`);
+      sRailThumb.hidden = sliderPosCm === null;
+      text("sysInfo", `Plane ${planeLabel()}`);
+    }
+    function updatePlaneInfo() {
+      drawRail();
+      const off = CALIB.PLANE_OFFSET[planeMode];
+      const planeLbl = planeMode === "normal" ? "plane 1" : "plane 2";
+      planeInfoEl.textContent = sliderPosCm === null ? "—" : rawCmToEffCm2(sliderPosCm).toFixed(1);
+      planeDeltaEl.textContent = sliderPosCm === null ? `${planeLbl} · Δ ${off.toFixed(1)} cm` : `raw ${sliderPosCm.toFixed(1)} · ${planeLbl} · Δ ${off.toFixed(1)} cm`;
+      planeDeltaEl.style.display = "inline";
+      if (sliderPosCm !== null) {                 // the big number is the eff position
+        displayTarget = rawCmToEffCm2(sliderPosCm);
+        animateSliderDisplay();
+      }
+    }
+    function updatePosSub() {
+      if (!posSubEl)
+        return;
+      const eff = posSubEl.querySelector(".eff");
+      const ang = posSubEl.querySelector(".ang");
+      if (!eff || !ang)
+        return;
+      if (sliderPosCm === null) {
+        eff.textContent = "raw —";
+        ang.textContent = "⌀ — mm @ —′";
+        return;
+      }
+      const effCm = rawCmToEffCm2(sliderPosCm);
+      const mm = calcPhysMm(effCm / 100, P.angSizeDeg);
+      eff.textContent = `raw ${sliderPosCm.toFixed(1)} cm`;
+      ang.textContent = `⌀ ${mm.toFixed(2)} mm @ ${gapArcminNow().toFixed(2)}′`;
+    }
+    const calOff2 = $("calOff2");
+    const calOff1 = $("calOff1");
+    const calMin = $("calMin");
+    const calMax = $("calMax");
+    const sGotoInput = $("sGotoInput");
+    function loadCalibInputs() {
+      calOff2.value = String(CALIB.PLANE_OFFSET.extended);
+      calOff1.value = String(CALIB.PLANE_OFFSET.normal);
+      calMin.value = String(CALIB.MIN_SLIDER_CM);
+      calMax.value = String(CALIB.MAX_SLIDER_CM);
+    }
+    function saveCalibInputs() {
+      const v2 = parseFloat(calOff2.value);
+      const v1 = parseFloat(calOff1.value);
+      const vmin = parseFloat(calMin.value);
+      const vmax = parseFloat(calMax.value);
+      if (!isNaN(v2))
+        CALIB.PLANE_OFFSET.extended = v2;
+      if (!isNaN(v1))
+        CALIB.PLANE_OFFSET.normal = v1;
+      if (vmin >= 0 && vmax > vmin) {
+        CALIB.MIN_SLIDER_CM = vmin;
+        CALIB.MAX_SLIDER_CM = vmax;
+      } else
+        showToast("Rail max must be greater than rail min");
+      loadCalibInputs();
+      storageSet("lcCalib2", JSON.stringify(CALIB));
+      if (serialConnected && CALIB.MAX_SLIDER_CM > CALIB.MIN_SLIDER_CM)
+        sendCommand("CAL " + CALIB.MIN_SLIDER_CM + "," + CALIB.MAX_SLIDER_CM, "cal");   // limits → Arduino EEPROM
+      refreshPlateRefLabels();
+      refreshPresetButtons();
+      refreshDistButtons();
+      updatePresetSubtitles();
+      updateDistCardSubtitles();
+      refreshEffectiveDistance();
+      sGotoInput.min = String(planeMinEff(CALIB, planeMode));
+      sGotoInput.max = String(CALIB.MAX_SLIDER_CM - CALIB.PLANE_OFFSET[planeMode]);
+    }
+    try {
+      const saved = JSON.parse(storageGet("lcCalib2") ?? "null");
+      if (saved && typeof saved === "object") {
+        const s = saved;
+        const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+        const min = num(s["MIN_SLIDER_CM"]);
+        const max = num(s["MAX_SLIDER_CM"]);
+        if (min !== null && max !== null && min >= 0 && max > min) {
+          CALIB.MIN_SLIDER_CM = min;
+          CALIB.MAX_SLIDER_CM = max;
+        }
+        const off = s["PLANE_OFFSET"];
+        if (off && typeof off === "object") {
+          const o = off;
+          const ext = num(o["extended"]);
+          const nrm = num(o["normal"]);
+          if (ext !== null)
+            CALIB.PLANE_OFFSET.extended = ext;
+          if (nrm !== null)
+            CALIB.PLANE_OFFSET.normal = nrm;
+        }
+      }
+    } catch {}
+    loadCalibInputs();
+    refreshPlateRefLabels();
+    for (const el of [calOff2, calOff1, calMin, calMax])
+      el.addEventListener("change", saveCalibInputs);
+    const oBtns = $$(".o-btn[data-deg]");
+    const oRandBtn = $("oRandBtn");
+    const oState = $("oState");
+    for (const btn of oBtns) {
+      const deg = Number(btn.dataset["deg"]);
+      btn.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><path transform="rotate(${deg})" d="M-70-16H10V-58L78 0 10 58V16H-70Z"/></svg>`;
+      btn.title = `Gap ${O_NAMES[deg] ?? ""}`;
+      btn.setAttribute("aria-label", btn.title);
+      btn.addEventListener("click", () => {
+        P.randomOrient = false;
+        for (const b of oBtns)
+          b.classList.remove("active");
+        oRandBtn.classList.remove("active");
+        btn.classList.add("active");
+        P.orientDeg = deg;
+        if (trialActive) {
+          currentOrient = P.orientDeg;
+          cmd({ type: "rotate", orientation: currentOrient });
+        }
+      });
+    }
+    oRandBtn.addEventListener("click", () => {
+      P.randomOrient = true;
+      for (const b of oBtns)
+        b.classList.remove("active");
+      oRandBtn.classList.add("active");
+    });
+    function pickOrient() {
+      if (!P.randomOrient)
+        return P.orientDeg;
+      const next = ORIENTS.filter((o) => o !== currentOrient);
+      return next[Math.floor(Math.random() * next.length)] ?? 0;
+    }
+    const rotBadge = $("rotBadge");
+    const autorotToggle = $("autorotToggle");
+    const intervalSlider = $("intervalSlider");
+    function stopAutoRot() {
+      stopEvery(autoRotTimer);
+      autoRotTimer = null;
+      rotBadge.classList.remove("on");
+    }
+    function startAutoRot() {
+      stopAutoRot();
+      if (!P.autoRotate)
+        return;
+      rotBadge.classList.add("on");
+      autoRotTimer = every(() => {
+        currentOrient = pickOrient();
+        cmd({ type: "rotate", orientation: currentOrient });
+      }, P.intervalSec * 1000);
+    }
+    autorotToggle.addEventListener("click", () => {
+      P.autoRotate = !P.autoRotate;
+      autorotToggle.className = "toggle" + (P.autoRotate ? " on" : "");
+      if (!P.autoRotate)
+        stopAutoRot();
+      else if (trialActive)
+        startAutoRot();
+    });
+    intervalSlider.addEventListener("input", () => {
+      P.intervalSec = +intervalSlider.value;
+      text("intervalVal", P.intervalSec.toFixed(1) + " s");
+      if (trialActive && P.autoRotate)
+        startAutoRot();
+    });
+    function resend() {
+      if (trialActive)
+        cmd({
+          type: "show",
+          distM: P.distM,
+          angSizeDeg: P.angSizeDeg,
+          orientation: currentOrient,
+          negativeContrast: P.negativeContrast
+        });
+    }
+    function blankStimulus() {
+      trialActive = false;
+      stopAutoRot();
+      cmd({ type: "blank" });
+    }
+    function showStimulus() {
+      currentOrient = pickOrient();
+      trialActive = true;
+      cmd({
+        type: "show",
+        distM: P.distM,
+        angSizeDeg: P.angSizeDeg,
+        orientation: currentOrient,
+        negativeContrast: P.negativeContrast,
+        fresh: true
+      });
+      if (P.autoRotate)
+        startAutoRot();
+    }
+    $("btnShow").addEventListener("click", showStimulus);
+    $("btnBlank").addEventListener("click", blankStimulus);
+    function nudgeAngle(d) {
+      P.angSizeDeg = Math.max(0.2, Math.min(3, Math.round((P.angSizeDeg + d) * 1000) / 1000));
+      syncAngSlider();
+      updateInfo();
+      updatePosSub();
+      cmd({ type: "config", angSizeDeg: P.angSizeDeg });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (serialConnected)
+          sendCommand("ESTOP", "estop");
+        return;
+      }
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey)
+        return;
+      if (e.target instanceof Element && e.target.matches("input:not([type=range])"))
+        return;
+      const k = e.key.toLowerCase();
+      if (k === " ") {
+        e.preventDefault();
+        if (!e.repeat)
+          showStimulus();
+      } else if (k === "b")
+        blankStimulus();
+      else if (k === "d")
+        themeBtn.click();
+      else if (k === "arrowup" || k === "arrowdown") {
+        if (e.target instanceof Element && e.target.matches("input[type=range]"))
+          return;                                 // let a focused slider keep its arrow keys
+        e.preventDefault();                       // Up = closer, Down = farther (hold to move)
+        if (e.repeat) return;
+        if (!serialConnected) return void showToast("Connect the Arduino to move the tablet");
+        startJogHold(k === "arrowup" ? "JOG_FWD" : "JOG_BWD", k === "arrowup" ? sBtnFwd : sBtnBwd);
+      } else if (k === "m") {
+        logMatch();
+      } else if (k === "t") {
+        logMarker();
+      } else if (k === "f" || k === "v") {
+        if (!participantControl) return;
+        if (e.target instanceof Element && e.target.matches("input[type=range]")) return;
+        e.preventDefault();                      // participant rail control (hold to move)
+        if (e.repeat) return;
+        if (!serialConnected) return void showToast("Connect the Arduino to move the tablet");
+        startJogHold(k === "f" ? "JOG_FWD" : "JOG_BWD", k === "f" ? sBtnFwd : sBtnBwd, "participant");
+      } else if (k === "+" || k === "=" || k === "-") {
+        e.preventDefault();
+        nudgeAngle(k === "-" ? -0.05 : 0.05);
+      }
+    }, sig);
+    document.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (e.key === "ArrowUp" || e.key === "ArrowDown" || k === "f" || k === "v") stopJogHold();
+    }, sig);
+    let captureState = "idle";
+    let captureRows = [];
+    let capT0 = 0;
+    let capTimer = null;
+    let capStartEff = null;
+    let lastPosAt = null;
+    let lastLoggedPosCm = null;
+    const capNameInput = $("capNameInput");
+    const capStartBtn = $("capStartBtn");
+    const capStopBtn = $("capStopBtn");
+    const capExportBtn = $("capExportBtn");
+    const capStatusEl = $("capStatus");
+    function fmtStamp(d) {
+      const p = (n, w = 2) => String(n).padStart(w, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` + `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.` + `${p(d.getMilliseconds(), 3)}`;
+    }
+    function fmtStampFile(d) {
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_` + `${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+    }
+    function sanitizeName(s) {
+      return s.replace(/[\\/:*?"<>|]/g, "_").replace(/[\x00-\x1f]/g, "").replace(/\s+/g, "_").replace(/^\.+/, "_").replace(/_{2,}/g, "_").replace(/^_|_$/g, "").slice(0, 60) || "measurement";
+    }
+    const usedFilenames = new Set;
+    function uniqueFilename(base) {
+      if (!usedFilenames.has(base)) {
+        usedFilenames.add(base);
+        return base;
+      }
+      let n = 2;
+      let cand;
+      do {
+        cand = base.replace(/\.csv$/i, "_" + n + ".csv");
+        n++;
+      } while (usedFilenames.has(cand));
+      usedFilenames.add(cand);
+      return cand;
+    }
+    function updateCaptureUI() {
+      const s = captureState;
+      capStatusEl.className = "s-cap-status state-" + s;
+      text("capStateText", s === "capturing" ? "Capturing…" : s === "ready" ? "Ready to export" : "Idle");
+      text("capCount", captureRows.length + " row" + (captureRows.length === 1 ? "" : "s"));
+      capStartBtn.disabled = s === "capturing";
+      capStopBtn.disabled = s !== "capturing";
+      capExportBtn.disabled = s !== "ready" || captureRows.length === 0;
+      capStartBtn.classList.toggle("rec-active", s === "capturing");
+    }
+    const fix = (v, n) => v === null ? "" : v.toFixed(n);
+    let exported = true, discardAsked = -1e9;
+    function moveSpeed() {
+      return Number(document.getElementById("speedSlider").value).toFixed(1);
+    }
+    function showSpeed() {
+      const v = Number(moveSpeed());
+      document.getElementById("speedVal").textContent = `${v.toFixed(1)} cm/s`;
+      document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("on", Number(b.dataset.speed) === v));
+      // the same cm/s is a much faster change in accommodation demand when near
+      const eff = sliderPosCm === null ? null : sliderPosCm - CALIB.PLANE_OFFSET[planeMode];
+      const text = eff > 0 ? `Now ≈ ${(100 * v / (eff * eff)).toFixed(3)} D/s · 45 cm of travel takes ${(45 / v).toFixed(0)} s`
+                           : `45 cm of travel takes ${(45 / v).toFixed(0)} s`;
+      const el = document.getElementById("speedNote");
+      if (el.textContent !== text) el.textContent = text;
+    }
+    {   // module settings persist across pages (Settings module writes these)
+      const savedSpd = parseFloat(storageGet("lcSpeed") ?? "");
+      if (Number.isFinite(savedSpd) && savedSpd >= 0.2 && savedSpd <= 4)
+        document.getElementById("speedSlider").value = String(savedSpd);
+    }
+    document.getElementById("speedSlider").addEventListener("input", () => {
+      showSpeed();
+      storageSet("lcSpeed", String(document.getElementById("speedSlider").value));
+    });
+    document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => {
+      document.getElementById("speedSlider").value = b.dataset.speed;
+      showSpeed();
+      storageSet("lcSpeed", String(b.dataset.speed));
+    }));
+    every(showSpeed, 200);
+    function logSample(event, answer = ["", "", ""], detail = "") {
+      if (captureState !== "capturing")
+        return;
+      const now = performance.now();
+      const eff = sliderPosCm === null ? null : rawCmToEffCm2(sliderPosCm);
+      if (capStartEff === null && eff !== null)
+        capStartEff = eff;
+      const angAtEye = eff !== null && eff > 0 ? calcAngDeg(eff / 100, calcPhysMm(P.distM, P.angSizeDeg) / 1000) : P.angSizeDeg;
+      const gapArcmin = angAtEye * 60 / 5;
+      captureRows.push([
+        ((now - capT0) / 1000).toFixed(3),
+        fmtStamp(new Date),
+        new Date().toISOString(),
+        event,
+        capNameInput.value.trim() || "measurement",
+        fix(eff, 2),
+        eff === null || capStartEff === null ? "" : (eff - capStartEff).toFixed(2),
+        fix(sliderPosCm, 2),
+        sliderPosCm === null || lastPosAt === null ? "" : ((now - lastPosAt) / 1000).toFixed(2),
+        planeMode === "normal" ? "1st" : "2nd",
+        P.angSizeDeg.toFixed(3),
+        calcPhysMm(P.distM, P.angSizeDeg).toFixed(2),
+        gapArcmin.toFixed(2),
+        Math.log10(gapArcmin).toFixed(3),
+        trialActive ? 1 : 0,
+        trialActive ? currentOrient : "",
+        P.negativeContrast ? "black_on_white" : "white_on_black",
+        ...answer,
+        moveSpeed(),
+        detail
+      ]);
+      updateCaptureUI();
+    }
+    let onset = null, onsetDir = null, answered = false;
+    onStimulus = (o) => {
+      if (o.type === "blank") onset = null;
+      else if (o.type === "show" || o.type === "rotate") {
+        if (o.fresh || onset === null || o.orientation !== onsetDir) {
+          onset = performance.now(); onsetDir = o.orientation; answered = false;
+        }
+      } else return;
+      queueMicrotask(() => logSample(o.type));
+    };
+    function respond(dir) {
+      if (captureState !== "capturing") return void showToast("Start Capture before entering answers");
+      if (!trialActive || onset === null) return void showToast("Show the stimulus first");
+      if (answered) return void showToast("Already answered. Show the next one.");
+      answered = true;
+      logSample("response", [dir === null ? "cant_tell" : dir, dir === currentOrient ? 1 : 0,
+        ((performance.now() - onset) / 1000).toFixed(3)]);
+      showToast("Answer recorded");
+    }
+    document.querySelector(".dock").insertAdjacentHTML("beforeend",
+      `<div class="answers"><div class="sec">Patient’s answer</div><div class="ans-row">` +
+      [[270, "↑", "I"], [180, "←", "J"], [90, "↓", "K"], [0, "→", "L"], ["", "?", "N"]].map(([d, a, k]) =>
+        `<button type="button" data-ans="${d}" title="${d === "" ? "Cannot tell" : "Gap " + a} (${k})">${a}<small>${k}</small></button>`).join("") +
+      `</div></div>`);
+    document.querySelectorAll("[data-ans]").forEach((b) =>
+      b.addEventListener("click", () => respond(b.dataset.ans === "" ? null : Number(b.dataset.ans))));
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.matches("input:not([type=range])")) return;
+      const map = { i: 270, j: 180, k: 90, l: 0, n: null }, key = e.key.toLowerCase();
+      if (key in map) respond(map[key]);
+    }, sig);
+    // ── Depth match: participant decision event + timestamped markers ──
+    document.querySelector(".dock").insertAdjacentHTML("beforeend",
+      `<div class="answers" id="matchPanel"><div class="sec">Depth match & markers</div>` +
+      `<div class="match-row">` +
+      `<button type="button" id="btnMatch" title="Reference position matches the perceived depth — logs position + time (M)">✓ Match<small>M</small></button>` +
+      `<input type="text" id="markNote" placeholder="Marker note (Enter = log)" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Marker note">` +
+      `<button type="button" id="btnMark" title="Log a timestamped marker event (T)">⚑ Marker<small>T</small></button>` +
+      `</div>` +
+      `<div class="tog-row" style="margin-top:8px"><span class="tog-label">Participant rail control<span class="tog-sub">keys F closer · V farther (hold) · M match</span></span>` +
+      `<button class="toggle" id="partToggle" aria-label="Toggle participant rail control"></button></div></div>`);
+    const markNoteInput = $("markNote");
+    if (MODE === "aa") $("matchPanel").style.display = "none";
+    let participantControl = false;
+    let lastMarkAt = null;
+    function logMatch(source = "key") {
+      if (MODE === "aa") return;
+      if (captureState !== "capturing")
+        return void showToast("Start Capture before recording a match");
+      const parts = [];
+      if (onset !== null)
+        parts.push("since_show_s=" + ((performance.now() - onset) / 1000).toFixed(3));
+      if (lastMarkAt !== null)
+        parts.push("since_marker_s=" + ((performance.now() - lastMarkAt) / 1000).toFixed(3));
+      logSample("match", ["", "", ""], (source !== "key" ? source + " " : "") + parts.join(" "));
+      if (source === "key")                       // pendant already fired the hardware trigger
+        serialWriter?.write("EVENT 03\n")?.catch(() => {});
+      showToast("Match recorded");
+    }
+    function logMarker() {
+      if (MODE === "aa") return;
+      if (captureState !== "capturing")
+        return void showToast("Start Capture before markers");
+      const note = markNoteInput.value.trim();
+      lastMarkAt = performance.now();
+      logSample("marker", ["", "", ""], note);
+      serialWriter?.write("EVENT 04\n")?.catch(() => {});
+      markNoteInput.value = "";
+      showToast("Marker recorded");
+    }
+    $("btnMatch").addEventListener("click", () => logMatch());
+    $("btnMark").addEventListener("click", () => logMarker());
+    markNoteInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.stopPropagation();
+        logMarker();
+        markNoteInput.blur();
+      }
+    });
+    $("partToggle").addEventListener("click", () => {
+      participantControl = !participantControl;
+      $("partToggle").className = "toggle" + (participantControl ? " on" : "");
+    });
+    // ── AA sweep test: range sweep with Go-delay, stop & trim, auto-capture ──
+    document.querySelector(".dock").insertAdjacentHTML("beforeend",
+      `<div class="answers" id="aaPanel">` +
+      `<div class="sec">AA range (eff cm), Plane 1</div><div class="aa-step"><b>1. Start position</b><div class="aa-line"><div class="calib-field"><label for="aaStart">Start</label><input type="number" id="aaStart" step="0.1"></div><button class="s-cap-btn" id="aaSetBtn">Set</button></div></div><div class="aa-step"><b>2. Sweep</b><div class="aa-line"><div class="calib-field"><label for="aaEnd">End</label><input type="number" id="aaEnd" step="0.1"></div><div class="calib-field"><label for="aaDelay">Delay (s)</label><input type="number" id="aaDelay" min="0" step="1" value="0"></div><button class="s-cap-btn" id="aaGoBtn" disabled>Go</button></div><div class="aa-line"><button class="s-cap-btn" id="aaMinBtn">Start = Min</button><button class="s-cap-btn" id="aaMaxBtn">End = Max</button></div></div><div class="speed-note" id="aaState" role="status">Enter Start, then press Set.</div><div class="aa-step"><b>3. Stop (Enter), trim, record</b><div class="aa-line"><button class="s-jog-btn" id="aaFwd" disabled>Front +0.1</button><button class="s-jog-btn" id="aaBack" disabled>Back −0.1</button></div><div class="aa-line"><button class="s-cap-btn" id="aaRecBtn">Record reading (R)</button></div></div><div class="aa-step"><b>Readings</b><div id="aaList">None yet. Stop the sweep, then record.</div><div class="aa-line"><button class="s-cap-btn" id="aaUndoBtn" disabled>Remove last</button><button class="s-cap-btn" id="aaResBtn" disabled>Export AA results</button></div></div></div>`);
+    let aaStartRaw = null, aaEndRaw = null, aaPhase = "idle";   // idle | countdown | tostart | running
+    let aaTargetRaw = null, aaCountdownT = null, aaStarted = false;
+    const aaStateEl = document.getElementById("aaState");
+    const aaState = (m) => { aaStateEl.textContent = m; };
+    const aaGoBtn = document.getElementById("aaGoBtn");
+    // Before homing, the first move command only homes the rail, so send the target again afterwards
+    let aaPending = null, aaPendingT = null;
+    function aaMove(raw) {
+      aaDropPending();
+      if (sliderPosCm === null) aaPending = raw;
+      sendCommand("GOTO " + raw.toFixed(1), "goto");
+    }
+    function aaDropPending() { aaPending = null; clearTimeout(aaPendingT); }
+    $("sBtnEstop").addEventListener("click", aaDropPending);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "Enter") aaDropPending(); }, sig);
+    function aaReadField(id, label) {
+      const v = parseFloat($(id).value);
+      if (!Number.isFinite(v)) { showToast(`Enter the ${label} position (eff cm)`); return null; }
+      const c = clampPreset2(v);
+      if (c.clamped) showToast(`${label} limited to ${c.eff.toFixed(1)} cm (rail range)`);
+      return c;
+    }
+    const aaEff = (raw) => (raw - CALIB.PLANE_OFFSET[planeMode]).toFixed(1);
+    const aaAt = (raw) => sliderPosCm !== null && Math.abs(sliderPosCm - raw) <= 0.3;
+    $("aaSetBtn").addEventListener("click", () => {
+      if (aaPhase !== "idle") return;
+      const a = aaReadField("aaStart", "Start");
+      if (!a) return;
+      aaStartRaw = a.raw;
+      aaStarted = false;
+      aaGoBtn.disabled = false;
+      if (!serialConnected) return aaState(`Start set to ${aaEff(a.raw)} cm. Connect the Arduino to move.`);
+      aaState(`Moving to Start (${aaEff(a.raw)} cm). It will wait there. Enter End and Delay, then press Go.`);
+      aaMove(a.raw);
+    });
+    function aaWaitThenSweep() {      // rail is at Start: hold for the delay, then move
+      const delayS = Math.max(0, Math.round(parseFloat($("aaDelay").value) || 0));
+      if (!delayS) return aaStartSweep();
+      aaPhase = "countdown";
+      let left = delayS;
+      const show = () => aaState(`Waiting at Start: ${left} s (Enter cancels)`);
+      show();
+      aaCountdownT = setInterval(() => {
+        if (--left > 0) return show();
+        clearInterval(aaCountdownT); aaCountdownT = null;
+        aaStartSweep();
+      }, 1000);
+    }
+    function aaStartSweep() {
+      aaTargetRaw = aaEndRaw;
+      aaStarted = true;
+      aaPhase = "running";
+      if (captureState !== "capturing") capStartBtn.click();     // capture begins with the sweep
+      aaState(`Sweeping to ${aaEff(aaEndRaw)} cm (Enter stops)`);
+      sendCommand("GOTO " + aaEndRaw.toFixed(1), "goto");
+    }
+    aaGoBtn.addEventListener("click", () => {
+      if (aaPhase !== "idle") return;
+      const a = aaReadField("aaStart", "Start"), b = a && aaReadField("aaEnd", "End");
+      if (!b) return;
+      if (!serialConnected) return void showToast("Connect the Arduino first");
+      if (a.raw !== aaStartRaw) aaStarted = false;               // new Start: go there again
+      aaStartRaw = a.raw;
+      aaEndRaw = b.raw;
+      aaGoBtn.disabled = true;
+      $("aaFwd").disabled = $("aaBack").disabled = true;
+      if (aaStarted) return aaStartSweep();                      // resume after stop and trim
+      if (aaAt(aaStartRaw)) return aaWaitThenSweep();
+      aaPhase = "tostart";
+      aaState(`Moving to Start (${aaEff(aaStartRaw)} cm) first (Enter stops)`);
+      aaMove(aaStartRaw);
+    });
+    function aaStopTrim() {          // Enter while running
+      if (aaPhase !== "running" && aaPhase !== "tostart") return;
+      aaPhase = "idle";
+      sendCommand("ESTOP", "estop");                 // safe halt of the GOTO move
+      setTimeout(() => sendCommand("ESTOP_CLEAR", "estop"), 400);
+      if (captureState === "capturing") capStopBtn.click();
+      aaGoBtn.disabled = false; aaGoBtn.textContent = "Go";
+      document.getElementById("aaFwd").disabled = document.getElementById("aaBack").disabled = false;
+      aaState("Stopped. Trim, then record. Go resumes to End; Set returns to Start.");
+    }
+    function aaCancelCountdown() {   // Enter while counting down
+      clearInterval(aaCountdownT); aaCountdownT = null;
+      aaPhase = "idle";
+      aaGoBtn.disabled = false;
+      document.getElementById("aaFwd").disabled = document.getElementById("aaBack").disabled = false;
+      aaState("Cancelled — press Go to restart");
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.target instanceof Element && e.target.matches("input")) return;
+      if (aaPhase === "running" || aaPhase === "tostart") { e.preventDefault(); aaStopTrim(); }
+      else if (aaPhase === "countdown"){ e.preventDefault(); aaCancelCountdown(); }
+    }, sig);
+    // 0.1 cm trim — one JOG pulse; firmware brakes at mTaken+mRamp floored at
+    // MIN_JOG_STEPS (1 mm), so JOG_STOP must arrive before the jog accelerates
+    function jogRaw(dirCm) {
+      if (!serialConnected) return showToast("Connect the Arduino first");
+      sendCommand(dirCm > 0 ? "JOG_FWD" : "JOG_BWD", "jog");
+      setTimeout(() => serialWriter?.write("JOG_STOP\n")?.catch(() => {}), 25);
+    }
+    document.getElementById("aaFwd").addEventListener("click", () => jogRaw(+0.1));
+    document.getElementById("aaBack").addEventListener("click", () => jogRaw(-0.1));
+    $("aaMinBtn").addEventListener("click", () => {
+      if (aaPhase !== "idle") return void showToast("Stop the sweep first (Enter)");
+      $("aaStart").value = planeMinEff(CALIB, planeMode).toFixed(1);
+      $("aaSetBtn").click();                      // same as Set: travel there and wait
+    });
+    $("aaMaxBtn").addEventListener("click", () => {
+      if (aaPhase !== "idle") return void showToast("Stop the sweep first (Enter)");
+      const max = CALIB.MAX_SLIDER_CM;
+      $("aaEnd").value = (max - CALIB.PLANE_OFFSET[planeMode]).toFixed(1);
+      if (!serialConnected) return void showToast("Connect the Arduino to move");
+      aaStarted = false;                          // next Go begins from Start again
+      aaState(`Moving to the rail maximum (${$("aaEnd").value} cm)`);
+      aaMove(max);
+    });
+    $("backLauncher").addEventListener("click", (e) => {
+      if (aaPhase === "idle" && !fwMoving && !movePending) return;
+      e.preventDefault();
+      showToast("Rail is busy. Stop it before leaving.");
+    });
+    // AA readings: one row per recorded (trimmed) position
+    const aaReadings = [];
+    let aaSaved = true;
+    function aaDrawReadings() {
+      const el = $("aaList"), n = aaReadings.length;
+      $("aaUndoBtn").disabled = $("aaResBtn").disabled = !n;
+      if (!n) { el.textContent = "None yet. Stop the sweep, then record."; return; }
+      const mean = aaReadings.reduce((t, r) => t + r.d, 0) / n;
+      el.textContent = aaReadings.map((r, i) => `#${i + 1}  ${r.eff.toFixed(1)} cm = ${r.d.toFixed(2)} D`).slice(-4).join("\n") + `\nMean of ${n}: ${mean.toFixed(2)} D`;
+    }
+    function aaRecord() {
+      if (aaPhase !== "idle") return void showToast("Stop the sweep first (Enter)");
+      if (sliderPosCm === null) return void showToast("Position unknown. Connect the Arduino.");
+      const eff = rawCmToEffCm2(sliderPosCm);
+      if (!(eff > 0)) return void showToast("Position out of range");
+      aaReadings.push({ eff, d: 100 / eff, raw: sliderPosCm, time: new Date().toISOString(),
+        name: capNameInput.value.trim() || "measurement", speed: moveSpeed(),
+        start: $("aaStart").value, end: $("aaEnd").value });
+      aaSaved = false;
+      aaDrawReadings();
+      showToast(`Recorded ${eff.toFixed(1)} cm`);
+    }
+    $("aaRecBtn").addEventListener("click", aaRecord);
+    $("aaUndoBtn").addEventListener("click", () => { aaReadings.pop(); aaSaved = false; aaDrawReadings(); });
+    document.addEventListener("keydown", (e) => {
+      if (MODE !== "aa" || e.repeat || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== "r") return;
+      if (e.target instanceof Element && e.target.matches("input,select,textarea")) return;
+      aaRecord();
+    }, sig);
+    $("aaResBtn").addEventListener("click", () => {
+      const rows = aaReadings.map((r, i) => [i + 1, csvSafeText(r.name), r.time, r.eff.toFixed(2), r.d.toFixed(2), r.raw.toFixed(2), "1st", r.start, r.end, r.speed].map(String).join(","));
+      const head = "reading,measurement_name,timestamp_utc,distance_cm,accommodation_D,raw_position_cm,plane,start_cm,end_cm,set_speed_cm_s";
+      saveCsv([head, ...rows], uniqueFilename(`${sanitizeName(capNameInput.value.trim())}_AA-results_${fmtStampFile(new Date)}.csv`));
+      aaSaved = true;
+    });
+    window.addEventListener("beforeunload", (e) => { if (!aaSaved && aaReadings.length) e.preventDefault(); }, sig);
+    // arrival — checked on every position update from the Arduino
+    const origUpdateSliderUI = updateSliderUI;
+    updateSliderUI = function (cm) {
+      origUpdateSliderUI(cm);
+      if (aaPending !== null && cm !== null) {
+        const t = aaPending;
+        aaPending = null;
+        aaPendingT = setTimeout(() => { if (!estopActive) sendCommand("GOTO " + t.toFixed(1), "goto"); }, 800);
+      }
+      if (aaPhase === "tostart" && cm !== null && Math.abs(cm - aaStartRaw) <= 0.1) {
+        aaPhase = "countdown";
+        setTimeout(() => { if (aaPhase === "countdown" && !aaCountdownT) aaWaitThenSweep(); }, 600);   // let the rail settle
+      } else if (aaPhase === "running" && cm !== null && Math.abs(cm - aaTargetRaw) <= 0.1) {
+        aaPhase = "idle";
+        aaStarted = false;
+        if (captureState === "capturing") capStopBtn.click();
+        aaGoBtn.disabled = false; aaGoBtn.textContent = "Go";
+        document.getElementById("aaFwd").disabled = document.getElementById("aaBack").disabled = false;
+        aaState("Reached end. Trim if needed, then record the reading.");
+        showToast("AA sweep complete");
+      }
+    };
+    capStartBtn.addEventListener("click", () => {
+      if (captureState === "capturing")
+        return;
+      if (!capNameInput.value.trim())
+        showToast('No name given — using "measurement"');
+      if (captureRows.length && !exported && performance.now() - discardAsked > 5000) {
+        discardAsked = performance.now();
+        showToast(`${captureRows.length} rows not exported. Export CSV, or press Start again to discard.`);
+        return;
+      }
+      captureRows = [];
+      exported = false;
+      discardAsked = -1e9;
+      captureState = "capturing";
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();   // keep operator keys (and participant F/V/M) live
+      capT0 = performance.now();
+      capStartEff = null;
+      lastLoggedPosCm = sliderPosCm;
+      logSample("start");
+      stopEvery(capTimer);
+      capTimer = every(() => logSample("sample"), SAMPLE_MS);
+      updateCaptureUI();
+      showToast("Capture started");
+    });
+    capStopBtn.addEventListener("click", () => {
+      if (captureState !== "capturing")
+        return;
+      logSample("end");
+      stopEvery(capTimer);
+      capTimer = null;
+      captureState = "ready";
+      updateCaptureUI();
+      showToast(captureRows.length ? `Capture stopped — ${captureRows.length} rows` : "Capture stopped");
+    });
+    function saveCsv(lines, filename) {
+      const blob = new Blob(["\uFEFF" + lines.join(`\r
+`) + `\r
+`], {
+        type: "text/csv;charset=utf-8;"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    function csvEscape(v) {
+      const s = String(v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function csvSafeText(v) {
+      let s = String(v);
+      if (/^[=+\-@\t\r]/.test(s))
+        s = "'" + s;
+      return csvEscape(s);
+    }
+    capExportBtn.addEventListener("click", () => {
+      if (captureState !== "ready" || captureRows.length === 0)
+        return;
+      const kind = $("exportKind").value;
+      const rows = captureRows.filter((r) => kind === "events" ? r[3] !== "sample" && r[3] !== "pos"
+        : kind === "answers" ? ["response", "match", "marker"].includes(r[3]) : true);
+      if (!rows.length) return void showToast("No rows of that type. Choose Full log.");
+      if (kind === "full") exported = true;
+      const name = sanitizeName(capNameInput.value.trim());
+      const filename = uniqueFilename(`${name}_${kind}_${fmtStampFile(new Date)}.csv`);
+      const header = [
+        "elapsed_s",
+        "timestamp",
+        "timestamp_utc",
+        "event",
+        "measurement_name",
+        "distance_cm",
+        "moved_from_start_cm",
+        "raw_position_cm",
+        "position_age_s",
+        "plane",
+        "angular_size_deg",
+        "stimulus_size_mm",
+        "gap_arcmin",
+        "logmar",
+        "stimulus_shown",
+        "gap_direction_deg",
+        "contrast", "response_direction_deg", "response_correct", "response_time_s", "set_speed_cm_s", "detail"];
+      const lines = [header.join(",")];
+      const textCols = new Set([header.indexOf("measurement_name"), header.indexOf("detail")]);
+      for (const r of rows)
+        lines.push(r.map((v, i) => textCols.has(i) ? csvSafeText(v) : csvEscape(v)).join(","));
+      saveCsv(lines, filename);
+      showToast(`Exported ${rows.length} rows → ${filename}`);
+    });
+    updateCaptureUI();
+    window.addEventListener("beforeunload", (e) => {
+      if (captureRows.length)
+        e.preventDefault();
+    }, sig);
+    const serial = "serial" in navigator ? navigator.serial : undefined;
+    let serialPort = null;
+    let serialWriter = null;
+    let serialReader = null;
+    let readClosed = null;
+    let writeClosed = null;
+    let serialConnected = false;
+    let sliderLinkOn = true;
+    let inputFocused = false;
+    let movePending = false;
+    let estopActive = false;
+    let fwMoving = false;
+    let settleTimer = null;
+    let safetyTimer = null;
+    let stopTimer = null;
+    let lastCmdType = null;
+    let configPushScheduled = false;
+    let sliderBroadcastScheduled = false;
+    let lastBroadcastCm = null;
+    let jogHoldTimer = null;
+    let jogSource = "operator";
+    const sBtnFwd = $("sBtnFwd");
+    const sBtnBwd = $("sBtnBwd");
+    const sBtnHome = $("sBtnHome");
+    const sBtnEstop = $("sBtnEstop");
+    const sBtnGoto = $("sBtnGoto");
+    const sPosVal = $("sliderPosVal");
+    const sRawLineEl = $("sRawLine");
+    const serialBtn = $("serialBtn");
+    const serialBtnEmpty = $("serialBtnEmpty");
+    const lockable = [sBtnHome, sBtnGoto, sGotoInput];
+    const sPresetBtns = $$(".s-preset-btn").map((btn) => ({
+      btn,
+      cm: Number(btn.dataset["cm"])
+    }));
+    const distBtns = $$(".dist-btn").map((btn) => ({
+      btn,
+      distM: Number(btn.dataset["dist"]),
+      mm: Number(btn.dataset["mm"])
+    }));
+    function refreshPresetButtons() {
+      for (const { btn, cm } of sPresetBtns) {
+        btn.disabled = !serialConnected || movePending;
+        const reachable = presetReachable2(presetEff2(cm));
+        btn.classList.toggle("clamped", !reachable);
+        if (!reachable)
+          btn.classList.remove("active");
+      }
+    }
+    function refreshDistButtons() {
+      for (const { btn, distM } of distBtns) {
+        btn.disabled = movePending;
+        const reachable = presetReachable2(presetEff2(distM * 100));
+        btn.classList.toggle("clamped", !reachable);
+        if (!reachable)
+          btn.classList.remove("active");
+      }
+    }
+    function updatePresetSubtitles() {
+      for (const { btn, cm } of sPresetBtns) {
+        const effCm = presetEff2(cm);
+        const { raw, eff, clamped } = clampPreset2(effCm);
+        const effEl = btn.querySelector(".spb-eff");
+        const rawEl = btn.querySelector(".spb-raw");
+        if (effEl)
+          effEl.textContent = clamped ? `${eff.toFixed(0)} cm ⚠` : `${effCm} cm`;
+        if (rawEl)
+          rawEl.textContent = clamped ? `raw ${raw.toFixed(0)} → eff ${eff.toFixed(0)}` : `→ raw ${raw.toFixed(0)}`;
+      }
+    }
+    function updateDistCardSubtitles() {
+      for (const { btn, distM, mm } of distBtns) {
+        const base = distM * 100;
+        const { raw, eff, clamped } = clampPreset2(presetEff2(base));
+        const ang = calcAngDeg(base / 100, mm / 1000);
+        const cmEl = btn.querySelector(".d-cm");
+        const mmEl = btn.querySelector(".d-mm");
+        const rawEl = btn.querySelector(".d-raw");
+        if (cmEl)
+          cmEl.textContent = `${+eff.toFixed(1)} cm`;
+        if (mmEl)
+          mmEl.textContent = `⌀ ${calcPhysMm(eff / 100, ang).toFixed(2)} mm`;
+        if (rawEl)
+          rawEl.textContent = clamped ? `raw ${raw.toFixed(0)} → eff ${eff.toFixed(0)}` : `raw ${raw.toFixed(0)}`;
+      }
+    }
+    function lock() {
+      movePending = true;
+      for (const el of lockable)
+        el.disabled = true;
+      refreshPresetButtons();
+      refreshDistButtons();
+      sPosVal.style.opacity = "0.45";
+    }
+    function unlock() {
+      stopJogHold();
+      movePending = false;
+      clearT(settleTimer);
+      clearT(safetyTimer);
+      settleTimer = null;
+      safetyTimer = null;
+      lastCmdType = null;
+      sPosVal.style.opacity = "1";
+      if (serialConnected)
+        for (const el of lockable)
+          el.disabled = false;
+      refreshPresetButtons();
+      refreshDistButtons();
+    }
+    function snapToNearestPreset(cm) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const p of SLIDER_PRESETS) {
+        const rawTarget = p.cm + CALIB.PLANE_OFFSET.extended;
+        if (rawTarget < CALIB.MIN_SLIDER_CM || rawTarget > CALIB.MAX_SLIDER_CM)
+          continue;
+        const d = Math.abs(rawTarget - cm);
+        if (d < bestDist) {
+          bestDist = d;
+          best = p;
+        }
+      }
+      if (best && bestDist <= SNAP_TOLERANCE_CM)
+        applyDistancePreset(best);
+    }
+    function onMoveComplete(cm) {
+      unlock();
+      if (cm !== null && sliderLinkOn && captureState !== "capturing")
+        snapToNearestPreset(cm);
+    }
+    function setEstop(v) {
+      estopActive = v;
+      sBtnEstop.textContent = v ? "Clear stop" : "⛔ STOP (Esc)";
+    }
+    async function sendCommand(cmdStr, type = "goto") {
+      if (!serialConnected || !serialWriter)
+        return;
+      if (type === "goto" || type === "home" || type === "estop" || type === "cal")
+        logSample("command", ["", "", ""], cmdStr);
+      const isEstop = cmdStr.startsWith("ESTOP");
+      if (movePending && !isEstop && !(type === "jog" && jogHoldTimer))
+        return;
+      if (isEstop) {
+        try {
+          await serialWriter.write(cmdStr + `
+`);
+        } catch {
+          showToast("STOP NOT SENT. Cut motor power.");
+          return;
+        }
+        unlock();
+        fwMoving = false;
+        showToast(cmdStr === "ESTOP" ? "Stop sent…" : "Clearing stop…");
+        if (cmdStr === "ESTOP") {
+          setEstop(true);
+          clearT(stopTimer);
+          stopTimer = setTimeout(() => showToast("Stop NOT confirmed. Cut motor power."), 1500);
+        }
+        return;
+      }
+      if (fwMoving && !(type === "jog" && lastCmdType === "jog")) {
+        showToast("The tablet is moving");
+        return;
+      }
+      if (estopActive && type !== "status") {
+        showToast("Clear the stop before moving");
+        return;
+      }
+      lock();
+      lastCmdType = type;
+      const timeout = type === "home" || type === "status" ? TIMEOUT_HOME_MS : type === "jog" ? TIMEOUT_JOG_MS : TIMEOUT_GOTO_MS;
+      clearT(safetyTimer);
+      safetyTimer = setTimeout(() => {
+        unlock();
+        showToast("No response from Arduino — check connection");
+      }, timeout);
+      try {
+        await serialWriter.write((/^(GOTO|JOG_FWD|JOG_BWD)/.test(cmdStr) ? `SPEED ${moveSpeed()}
+` : "") + cmdStr + `
+`);
+      } catch {
+        unlock();
+        showToast("Serial write error");
+      }
+    }
+    function startJogHold(jogCmd, btn, source = "operator") {
+      if (jogHoldTimer || estopActive || movePending && lastCmdType !== "jog")
+        return;
+      logSample("command", ["", "", ""], `${jogCmd} (${source})`);
+      jogSource = source;
+      jogHoldTimer = every(() => void sendCommand(jogCmd, "jog"), JOG_HOLD_MS);
+      sendCommand(jogCmd, "jog");
+      btn.classList.add("holding");
+    }
+    function stopJogHold() {
+      if (!jogHoldTimer)
+        return;
+      stopEvery(jogHoldTimer);
+      jogHoldTimer = null;
+      logSample("command", ["", "", ""], `JOG_STOP (${jogSource})`);
+      serialWriter?.write("JOG_STOP\n")?.catch(() => {});
+      if (movePending) {
+        clearT(settleTimer);
+        settleTimer = setTimeout(() => onMoveComplete(sliderPosCm), 300);
+      }
+      sBtnFwd.classList.remove("holding");
+      sBtnBwd.classList.remove("holding");
+    }
+    function bindJogHold(btn, jogCmd) {
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        startJogHold(jogCmd, btn);
+      });
+      for (const ev of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"])
+        btn.addEventListener(ev, () => stopJogHold());
+    }
+    bindJogHold(sBtnFwd, "JOG_FWD");
+    bindJogHold(sBtnBwd, "JOG_BWD");
+    window.addEventListener("blur", stopJogHold, sig);
+    sBtnHome.addEventListener("click", () => void sendCommand("HOME", "home"));
+    sBtnEstop.addEventListener("click", () => void sendCommand(estopActive ? "ESTOP_CLEAR" : "ESTOP", "estop"));
+    sGotoInput.addEventListener("focus", () => {
+      inputFocused = true;
+    });
+    sGotoInput.addEventListener("blur", () => {
+      inputFocused = false;
+    });
+    function execGoto() {                           // eff cm → raw cm via the plane offset
+      const val = parseFloat(sGotoInput.value);
+      if (isNaN(val)) return void showToast("Enter an eff distance in cm");
+      const { raw, eff, clamped } = clampPreset2(val);
+      if (clamped) showToast(`⚠ Clamped to the rail range — eff ${eff.toFixed(1)} cm`);
+      sendCommand("GOTO " + raw.toFixed(1), "goto");   // raw cm to the rail, logged in the CSV
+    }
+    function refreshGotoRange() {                   // the eff range depends on the plane
+      const lo = planeMinEff(CALIB, planeMode);
+      const hi = CALIB.MAX_SLIDER_CM - CALIB.PLANE_OFFSET[planeMode];
+      sGotoInput.min = String(lo);
+      sGotoInput.max = String(hi);
+      sGotoInput.placeholder = lo.toFixed(0) + "–" + hi.toFixed(0) + " cm eff…";
+    }
+    sGotoInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.stopPropagation();
+        execGoto();
+      }
+    });
+    sBtnGoto.addEventListener("click", execGoto);
+    for (const { btn, cm } of sPresetBtns) {
+      btn.addEventListener("click", () => {
+        const effCm = presetEff2(cm);
+        const { raw, eff, clamped } = clampPreset2(effCm);
+        if (clamped) {
+          const mm = calcPhysMm(eff / 100, P.angSizeDeg);
+          showToast(`⚠ Plane ${planeLabel()} max — GOTO raw ${raw.toFixed(0)} · eff ${eff.toFixed(1)} cm · ⌀ ${mm.toFixed(1)} mm @ same ${gapArcminNow().toFixed(1)}′`);
+        } else {
+          showToast(`GOTO raw ${raw.toFixed(0)} · eff ${effCm} cm`);
+        }
+        sendCommand("GOTO " + raw.toFixed(1), "goto");
+      });
+    }
+    for (const { btn, distM, mm } of distBtns) {
+      btn.addEventListener("click", () => {
+        const { raw, eff, clamped } = clampPreset2(presetEff2(distM * 100));
+        const actualEffM = eff / 100;
+        for (const d of distBtns)
+          d.btn.classList.remove("active");
+        btn.classList.add("active");
+        P.angSizeDeg = calcAngDeg(distM, mm / 1000);
+        P.distM = actualEffM;
+        syncAngSlider();
+        updateInfo();
+        updatePlaneInfo();
+        updatePosSub();
+        cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+        if (clamped) {
+          const physMm = calcPhysMm(actualEffM, P.angSizeDeg);
+          showToast(`⚠ Clamped → raw ${raw.toFixed(0)} · eff ${eff.toFixed(1)} cm · ⌀ ${physMm.toFixed(1)} mm @ same ${gapArcminNow().toFixed(1)}′`);
+        }
+        if (serialConnected)
+          sendCommand("GOTO " + raw.toFixed(1), "goto");
+      });
+    }
+    if (!serial) {
+      $("noSerialWarn").style.display = "block";
+      serialBtn.disabled = true;
+      serialBtnEmpty.disabled = true;
+    }
+    const sliderLinkToggle = $("sliderLinkToggle");
+    sliderLinkToggle.addEventListener("click", () => {
+      sliderLinkOn = !sliderLinkOn;
+      sliderLinkToggle.className = "toggle-sm" + (sliderLinkOn ? " on" : "");
+    });
+    serialBtn.addEventListener("click", () => {
+      serialConnected ? serialDisconnect() : serialConnect();
+    });
+    serialBtnEmpty.addEventListener("click", () => void serialConnect());
+    serial?.addEventListener("disconnect", () => {
+      if (serialConnected) {
+        serialDisconnect();
+        showToast("Arduino unplugged");
+      }
+    }, sig);
+    async function serialConnect() {
+      if (!serial)
+        return;
+      try {
+        const port = await serial.requestPort();
+        serialPort = port;
+        await port.open({ baudRate: 115200 });
+        const enc = new TextEncoderStream;
+        if (!port.writable || !port.readable)
+          throw new Error("port did not open");
+        writeClosed = enc.readable.pipeTo(port.writable).catch(() => {});
+        serialWriter = enc.writable.getWriter();
+        setSerialConnected(true);
+        serialReadLoop(port);
+        setTimeout(() => void sendCommand("STATUS", "status"), 2500);
+      } catch (e) {
+        showToast("Serial: " + errMsg(e));
+        if (serialWriter) {
+          await serialWriter.close().catch(() => {});
+          serialWriter = null;
+        }
+        if (serialPort) {
+          await serialPort.close().catch(() => {});
+          serialPort = null;
+        }
+        setSerialConnected(false);
+      }
+    }
+    async function serialDisconnect() {
+      stopJogHold();
+      unlock();
+      try {
+        if (serialReader) {
+          await serialReader.cancel();
+          await readClosed;
+          serialReader = null;
+        }
+        if (serialWriter) {
+          await serialWriter.close();
+          await writeClosed;
+          serialWriter = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch {}
+      sRailThumb.classList.remove("moving");
+      sRailFill.classList.remove("moving");
+      clearT(movingClearTmr);
+      movingClearTmr = null;
+      lastSliderCm = null;
+      if (!disposed)
+        setSerialConnected(false);
+    }
+    async function serialReadLoop(port) {
+      const dec = new TextDecoderStream;
+      if (!port.readable)
+        return;
+      readClosed = port.readable.pipeTo(dec.writable).catch(() => {});
+      const reader = dec.readable.getReader();
+      serialReader = reader;
+      let buf = "";
+      try {
+        for (;; ) {
+          const { value, done } = await reader.read();
+          if (done)
+            break;
+          buf += value;
+          if (buf.length > 8192)
+            buf = buf.slice(-2048);
+          let nl;
+          while ((nl = buf.indexOf(`
+`)) >= 0) {
+            const line = buf.slice(0, nl).trim();
+            buf = buf.slice(nl + 1);
+            if (line)
+              handleSerialLine(line);
+          }
+        }
+      } catch (e) {
+        if (disposed)
+          return;
+        if (serialConnected)
+          showToast("Serial lost: " + errMsg(e));
+        unlock();
+        setSerialConnected(false);
+      }
+    }
+    function armLost(ms) {
+      clearT(safetyTimer);
+      safetyTimer = setTimeout(() => {
+        fwMoving = false;
+        unlock();
+        showToast("Lost contact with the Arduino");
+      }, ms);
+    }
+    function handleSerialLine(line) {
+      if (disposed)
+        return;
+      sRawLineEl.textContent = line.length > 50 ? line.slice(0, 50) + "…" : line;
+      if (line.startsWith("WARN:")) {
+        showToast(line.slice(5));
+        unlock();
+        return;
+      }
+      if (line === "STATE:MOVING") {
+        fwMoving = true;
+        logSample("move_start");
+        clearT(settleTimer);
+        armLost(TIMEOUT_HOME_MS);
+        return;
+      }
+      if (line === "UNHOMED") {
+        sliderPosCm = null;
+        updateSliderUI(null);
+        return;
+      }
+      if (line === "STATE:IDLE") {
+        fwMoving = false;
+        logSample("move_end");
+        if (movePending)
+          onMoveComplete(sliderPosCm);
+        return;
+      }
+      if (line === "ESTOP") {
+        clearT(stopTimer);
+        unlock();
+        setEstop(true);
+        showToast("Stop confirmed by Arduino");
+        return;
+      }
+      if (line === "READY") {
+        setEstop(false);
+        return;
+      }
+      if (line === "BTN:MATCH") {
+        logMatch("pendant");
+        return;
+      }
+      const cfg = line.match(/^CFG:([\d.]+),([\d.]+)$/);
+      if (cfg) {
+        CALIB.MIN_SLIDER_CM = Number(cfg[1]);
+        CALIB.MAX_SLIDER_CM = Number(cfg[2]);
+        if (movePending) unlock();          // CAL sync / limit query completed
+        loadCalibInputs();
+        updatePlaneInfo();
+        refreshDistButtons();
+        refreshPresetButtons();
+        return;
+      }
+      const m = line.match(/^POS:([\d.]+)/) ?? line.match(/(?:new|current)CM=([\d.]+)/i);
+      if (!m)
+        return;
+      const cm = parseFloat(m[1] ?? "");
+      if (isNaN(cm) || cm < 0 || cm > 200)
+        return;
+      updateSliderUI(cm);
+      if (!sliderBroadcastScheduled) {
+        sliderBroadcastScheduled = true;
+        requestAnimationFrame(() => {
+          sliderBroadcastScheduled = false;
+          if (lastBroadcastCm !== null)
+            transport?.sendSliderPosition(lastBroadcastCm);
+        });
+      }
+      lastBroadcastCm = cm;
+      if (fwMoving) {
+        armLost(5000);
+        return;
+      }
+      if (movePending) {
+        clearT(settleTimer);
+        clearT(safetyTimer);
+        const settle = lastCmdType === "jog" ? 150 : SETTLE_MS;
+        settleTimer = setTimeout(() => {
+          if (!jogHoldTimer)
+            onMoveComplete(cm);
+        }, settle);
+      }
+    }
+    function scheduleConfigPush() {
+      if (configPushScheduled)
+        return;
+      configPushScheduled = true;
+      requestAnimationFrame(() => {
+        configPushScheduled = false;
+        cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+      });
+    }
+    let displayValue = 0;
+    let displayTarget = 0;
+    let displayRaf = null;
+    let lastSliderCm = null;
+    let movingClearTmr = null;
+    function noteMovement(cm) {
+      if (lastSliderCm === null) {
+        lastSliderCm = cm;
+        return;
+      }
+      if (Math.abs(cm - lastSliderCm) > MOVING_THRESHOLD_CM) {
+        sRailThumb.classList.add("moving");
+        sRailFill.classList.add("moving");
+        clearT(movingClearTmr);
+        movingClearTmr = setTimeout(() => {
+          sRailThumb.classList.remove("moving");
+          sRailFill.classList.remove("moving");
+        }, MOVING_QUIET_MS);
+      }
+      lastSliderCm = cm;
+    }
+    function animateSliderDisplay() {
+      if (displayRaf !== null)
+        return;
+      const tick = () => {
+        const diff = displayTarget - displayValue;
+        if (Math.abs(diff) < 0.005) {
+          displayValue = displayTarget;
+          sPosVal.textContent = displayValue.toFixed(2);
+          displayRaf = null;
+          return;
+        }
+        displayValue += diff * 0.28;
+        sPosVal.textContent = displayValue.toFixed(2);
+        displayRaf = requestAnimationFrame(tick);
+      };
+      displayRaf = requestAnimationFrame(tick);
+    }
+    function updateSliderUI(cm) {
+      if (cm === null) {
+        if (displayRaf !== null) {
+          cancelAnimationFrame(displayRaf);
+          displayRaf = null;
+        }
+        sPosVal.textContent = "---";
+        sPosVal.style.opacity = "1";
+        sRailFill.style.width = "0%";
+        sRailThumb.style.left = "0%";
+        sRailThumb.classList.remove("moving");
+        sRailFill.classList.remove("moving");
+        displayValue = displayTarget = 0;
+        sliderPosCm = null;
+        if (!inputFocused)
+          sGotoInput.value = "";
+        for (const { btn } of sPresetBtns)
+          btn.classList.remove("active");
+        updatePlaneInfo();
+        updatePosSub();
+        return;
+      }
+      lastPosAt = performance.now();
+      const span = CALIB.MAX_SLIDER_CM - CALIB.MIN_SLIDER_CM;
+      const pct = Math.min(100, Math.max(0, (CALIB.MAX_SLIDER_CM - cm) / span * 100));
+      sRailFill.style.width = pct + "%";
+      sRailThumb.style.left = pct + "%";
+      noteMovement(cm);
+      if (lastLoggedPosCm === null || Math.abs(cm - lastLoggedPosCm) >= MOVING_THRESHOLD_CM) {
+        lastLoggedPosCm = cm;
+        logSample("pos");
+      }
+      for (const { btn, distM } of distBtns) {
+        const rawTarget = distM * 100 + CALIB.PLANE_OFFSET.extended;
+        const reachable = rawTarget >= CALIB.MIN_SLIDER_CM && rawTarget <= CALIB.MAX_SLIDER_CM;
+        btn.classList.toggle("active", reachable && Math.abs(rawTarget - cm) <= 2);
+      }
+      sliderPosCm = cm;
+      updatePlaneInfo();
+      updatePosSub();
+      if (liveLinkOn) {
+        const effDistM = rawCmToEffCm2(cm) / 100;
+        if (Math.abs(effDistM - P.distM) >= 0.0005) {
+          P.distM = effDistM;
+          previewState.distM = P.distM;
+          updateInfo();
+          renderPreview();
+          scheduleConfigPush();
+        }
+      }
+    }
+    function applyDistancePreset(preset) {
+      if (!presetReachable2(presetEff2(preset.cm)))
+        return;
+      // Sync the distance setting to the rail's real position when it is
+      // known; the preset's nominal value is only a fallback while unknown.
+      P.distM = sliderPosCm !== null ? rawCmToEffCm2(sliderPosCm) / 100 : presetEff2(preset.cm) / 100;
+      syncAngSlider();
+      updateInfo();
+      updatePlaneInfo();
+      updatePosSub();
+      cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+    }
+    const tabletEmpty = $("tabletEmpty");
+    const serialDot = $("serialDot");
+    function setSerialConnected(state) {
+      serialConnected = state;
+      fwMoving = false;   // never carry a "moving" flag across connections
+      const stopBtn = document.getElementById("capStopBtn");
+      if (!state && stopBtn && !stopBtn.disabled) {
+        stopBtn.click();
+        setTimeout(() => showToast("Arduino disconnected: capture stopped. Export your data."), 50);
+      }
+      tabletEmpty.style.display = state ? "none" : "flex";
+      serialDot.className = "serial-dot" + (state ? " on" : "");
+      serialBtn.textContent = state ? "Disconnect" : "Connect";
+      serialBtn.className = "serial-btn" + (state ? " connected" : "");
+      for (const el of lockable)
+        el.disabled = !state;
+      for (const b of [sBtnEstop, sBtnFwd, sBtnBwd])
+        b.disabled = !state;
+      refreshPresetButtons();
+      refreshDistButtons();
+      setEstop(false);
+      if (state) {
+        updatePresetSubtitles();
+        updateDistCardSubtitles();
+      } else {
+        updateSliderUI(null);
+      }
+    }
+    setSerialConnected(false);
+    updatePresetSubtitles();
+    updateDistCardSubtitles();
+    updatePlaneInfo();
+    updatePosSub();
+    const gDisp = $("gDisp");
+    const gArd = $("gArd");
+    const gStim = $("gStim");
+    const gMsg = $("gMsg");
+    const guide = root.querySelector(".guide");
+    function updateGuide() {
+      const display = connDot.classList.contains("live");
+      gDisp.className = display ? "ok" : "";
+      gArd.className = serialConnected ? "ok" : "";
+      gStim.className = trialActive ? "ok" : "";
+      guide?.classList.toggle("alert", estopActive);
+      const msg = estopActive ? "Stop is active. Check the rig, then press Clear stop." : !display ? "Open the display page on the patient screen. It connects automatically." : movePending ? "Waiting for the tablet position. Hold the stimulus." : trialActive ? "Stimulus is showing. Press B to blank it." : !serialConnected ? "Connect the Arduino to move the tablet. You can still show the stimulus." : "Choose a distance, then press Show.";
+      let next = msg;
+      if (!estopActive && serialConnected && sliderPosCm === null) next = fwMoving ? "Homing, please wait." : "Position unknown. Press Home to home the tablet.";
+      else if (!estopActive && display && !movePending) {
+        if (captureState === "capturing") next = trialActive
+          ? "Enter the patient’s answer (I J K L, or N for cannot tell)."
+          : "Recording. Press Show.";
+        else if (!trialActive && serialConnected) next = "Choose a distance, name the subject, then press Start Capture.";
+      }
+      if (gMsg.textContent !== next)
+        gMsg.textContent = next;
+    }
+    updateGuide();
+    every(updateGuide, 300);
+    function updateOrientState() {
+      for (const b of oBtns)
+        b.classList.toggle("shown", trialActive && Number(b.dataset["deg"]) === currentOrient);
+      const label = (P.randomOrient ? "Random" : `Fixed: gap ${O_NAMES[P.orientDeg] ?? ""}`) + (trialActive ? `. Showing: gap ${O_NAMES[currentOrient] ?? ""}` : "");
+      if (oState.textContent !== label)
+        oState.textContent = label;
+    }
+    updateOrientState();
+    every(updateOrientState, 100);
+    refreshGotoRange();
+    if (MODE === "settings") {
+      const det = root.querySelector("details");
+      if (det) det.open = true;
+    }
+    connectDisplay();
+    return () => {
+      disposed = true;
+      ac.abort();
+      for (const t of intervals)
+        clearInterval(t);
+      intervals.clear();
+      for (const t of [toastT, settleTimer, safetyTimer, stopTimer, movingClearTmr])
+        clearT(t);
+      cancelAnimationFrame(firstFrame);
+      if (displayRaf !== null)
+        cancelAnimationFrame(displayRaf);
+      ro.disconnect();
+      transport?.close();
+      transport = null;
+      if (serialConnected)
+        serialDisconnect();
+      root.innerHTML = "";
+    };
+  }
+
+  // ../tmp/controller-export/source/entry.ts
+  var root = document.getElementById("controller");
+  if (root) {
+    const dispose = mountController(root);
+    window.addEventListener("pagehide", dispose, { once: true });
+  }
+})();
+
+</script>
+</body>
+</html>

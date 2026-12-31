@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landolt C · Rig Console</title>
+<meta name="description" content="Module launcher for the Landolt C rail rig.">
+<style>
+  :root {
+    --bg:#0a0a0e; --surface:#111118; --surface2:#16161f; --border:#1f1f2e;
+    --text:#d0d0e8; --dim:#8e8eb0; --accent:#c8dcff; --accent-bg:rgba(200,220,255,0.07);
+    --green:#1db954; --radius:14px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--text);
+    font:15px/1.5 system-ui, sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:34px; padding:30px;
+  }
+  .brand { font-family:ui-monospace,monospace; font-size:14px; letter-spacing:.35em;
+    text-transform:uppercase; color:var(--accent); text-align:center; }
+  .brand em { color:var(--dim); font-style:normal; }
+  .brand small { display:block; margin-top:6px; font-size:10px; letter-spacing:.28em; color:var(--dim); }
+  .grid {
+    display:grid; grid-template-columns:repeat(2, minmax(300px, 380px)); gap:16px;
+    width:min(820px, 100%);
+  }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  a.card {
+    display:flex; flex-direction:column; gap:8px;
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:22px 22px 18px; text-decoration:none; color:var(--text);
+    transition:border-color .15s, background .15s, transform .1s;
+  }
+  a.card:hover { border-color:var(--accent); background:var(--surface2); transform:translateY(-2px); }
+  a.card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .num { font-family:ui-monospace,monospace; font-size:11px; letter-spacing:.3em; color:var(--dim); }
+  .name { font-family:ui-monospace,monospace; font-size:17px; letter-spacing:.06em; color:var(--accent); }
+  .desc { font-size:13px; color:var(--dim); }
+  .desc b { color:var(--text); font-weight:600; }
+  .foot { display:flex; gap:22px; font-family:ui-monospace,monospace; font-size:11px;
+    letter-spacing:.08em; color:var(--dim); flex-wrap:wrap; justify-content:center; }
+  .foot a { color:var(--dim); }
+  .foot a:hover { color:var(--accent); }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:var(--green); box-shadow:0 0 7px var(--green); margin-right:6px; }
+</style>
+</head>
+<body>
+
+<div class="brand">
+  LANDOLT<em>·</em>C RIG
+  <small>module launcher</small>
+</div>
+
+<div class="grid">
+
+  <a class="card" href="/controller?mode=lightspace">
+    <span class="num">01 · AR DEPTH MATCHING</span>
+    <span class="name">LightSpace Reference Test</span>
+    <span class="desc">Reference object on <b>plane 2</b>, the <b>4 distance presets</b>,
+      manual <b>eff cm</b> position entry, capture with <b>match / marker</b> events.</span>
+  </a>
+
+  <a class="card" href="/controller?mode=aa">
+    <span class="num">02 · SWEEP</span>
+    <span class="name">AA Testing</span>
+    <span class="desc">Set <b>start / end</b> (or snap to <b>Min / Max</b>), <b>Go</b> starts the
+      sweep on <b>plane 1</b> — <b>Enter</b> stops, trim, <b>record</b> the reading in cm and D.</span>
+  </a>
+
+  <a class="card" href="/controller">
+    <span class="num">03 · EVERYTHING</span>
+    <span class="name">Full Version</span>
+    <span class="desc">The complete console: Landolt C stimulus, orientation answers,
+      distance cards, AA sweep, match &amp; markers, PowerRef triggers.</span>
+  </a>
+
+  <a class="card" href="/controller?mode=settings">
+    <span class="num">04 · SETUP</span>
+    <span class="name">Settings</span>
+    <span class="desc"><b>Calibration</b> (rail limits sync to the Arduino and persist in its
+      EEPROM), <b>angular size</b>, <b>movement speed</b>.</span>
+  </a>
+
+</div>
+
+<div class="foot">
+  <span><span class="dot"></span>server running</span>
+  <a href="/display">patient tablet display →</a>
+  <a href="/controller">console without launcher →</a>
+</div>
+
+</body>
+</html>
