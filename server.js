@@ -18,8 +18,10 @@ const LOGS_DIR = IS_PKG
 
 // These require() calls are what make pkg include the files in the snapshot.
 // In dev they just read from disk normally.
-const DISPLAY_HTML    = fs.readFileSync(path.join(__dirname, 'public', 'display.html'),    'utf8');
-const CONTROLLER_HTML = fs.readFileSync(path.join(__dirname, 'public', 'controller.html'), 'utf8');
+const INDEX_HTML      = fs.readFileSync(path.join(__dirname, 'public', 'index.html'),        'utf8');
+const DISPLAY_HTML    = fs.readFileSync(path.join(__dirname, 'public', 'display.html'),     'utf8');
+const CONTROLLER_HTML = fs.readFileSync(path.join(__dirname, 'public', 'controller.html'),  'utf8');
+const CUSTOM_HTML     = fs.readFileSync(path.join(__dirname, 'public', 'controller-custom.html'), 'utf8');
 
 if (!fs.existsSync(LOGS_DIR)) fs.mkdirSync(LOGS_DIR, { recursive: true });
 
@@ -62,7 +64,9 @@ app.get('/api/sessions', (req, res) => {
 
 // ── Page routes ──────────────────────────────────────────────────────
 // Serve the pre-loaded HTML strings directly — no filesystem access at request time.
-app.get('/',           (_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(DISPLAY_HTML); });
+app.get('/',           (_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(INDEX_HTML); });
+app.get('/display',    (_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(DISPLAY_HTML); });
+app.get('/custom',     (_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(CUSTOM_HTML); });
 app.get('/controller', (_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(CONTROLLER_HTML); });
 
 // ── Socket rooms ─────────────────────────────────────────────────────
@@ -111,22 +115,22 @@ io.on('connection', (socket) => {
 // ── Start ────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  const ctrl = `http://localhost:${PORT}/controller`;
-  const disp = `http://localhost:${PORT}/`;
+  const home = `http://localhost:${PORT}/`;
 
   console.log('\n╔══════════════════════════════════════════════════╗');
   console.log('║        Landolt C  —  Vision Test Server          ║');
   console.log('╠══════════════════════════════════════════════════╣');
-  console.log(`║  🎮 Controller  →  ${ctrl.padEnd(30)}║`);
-  console.log(`║  📺 Display     →  ${disp.padEnd(30)}║`);
+  console.log(`║  🎛  Launcher    →  ${home.padEnd(30)}║`);
+  console.log(`║  🎮 Controller  →  ${home}controller`.padEnd(52) + '║');
+  console.log(`║  📺 Display     →  ${home}display`.padEnd(52) + '║');
   console.log('║                                                  ║');
   console.log('║  Press  Ctrl + C  to stop                        ║');
   console.log('╚══════════════════════════════════════════════════╝\n');
 
   // open v8: open(url) returns a Promise — no callback needed
   if (process.env.NO_OPEN !== '1') {
-    setTimeout(() => open(ctrl).catch(() =>
-      console.log(`⚠  Could not auto-open browser. Go to: ${ctrl}`)
+    setTimeout(() => open(home).catch(() =>
+      console.log(`⚠  Could not auto-open browser. Go to: ${home}`)
     ), 800);
   }
 });
