@@ -6,6 +6,7 @@
 <title>Landolt C — Controller</title>
 <meta name="description" content="Landolt C operator console with stimulus controls, Arduino rail positioning and measurement capture.">
 <style>html,body{margin:0;min-height:100%;}button,input{font:inherit;}button{color:inherit;}body{background:#0a0a0e;}
+/* Ported from the original controller.html. Everything is scoped to .lc-ctl. */
 .lc-ctl {
   box-sizing: border-box;
 
@@ -254,7 +255,7 @@
     .s-cap-status .cap-dot { display:inline-block; width:6px; height:6px; border-radius:50%;
       background:var(--dim); margin-right:4px; vertical-align:middle; }
     .s-cap-status.state-idle .cap-dot { background:var(--dim); }
-    .s-cap-status.state-capture .cap-dot { background:#e5484d; animation:cap-blink .8s steps(2) infinite; }
+    .s-cap-status.state-capturing .cap-dot { background:#e5484d; animation:cap-blink .8s steps(2) infinite; }
     .s-cap-status.state-ready .cap-dot { background:#30a46c; }
     
 
@@ -834,6 +835,185 @@
   .lc-ctl.lc-ctl .dock { display:flex; flex-direction:column; align-items:stretch; }
   .lc-ctl.lc-ctl .orient-left { align-self:center; }
 }
+
+.lc-ctl .hold-row { display:grid; gap:4px; margin-top:8px; font-size:12px; }
+.lc-ctl .hold-row input { width:100%; min-height:38px; padding:0 10px; }
+.lc-ctl #holdState { color:var(--accent); font-weight:600; min-height:14px; }
+
+/* Side view replaces the flat rail bar */
+.lc-ctl.lc-ctl .railcard .s-rail-wrap { display:none; }
+.lc-ctl.lc-ctl .railcard { padding:8px 18px; }
+.lc-ctl #sideView { grid-column:2; grid-row:1 / span 3; width:100%; height:154px; color:var(--dim); }
+.lc-ctl #sideView text { fill:currentColor; font-size:11px; font-weight:600; }
+.lc-ctl #sideView .sv-note { font-weight:400; font-size:10px; }
+.lc-ctl #sideView path, .lc-ctl #sideView rect, .lc-ctl #sideView circle { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.lc-ctl #sideView .sv-beam { fill:currentColor; fill-opacity:.18; stroke-width:1.2; }
+.lc-ctl #sideView .sv-belt { stroke-dasharray:5 4; stroke-width:2.4; }
+.lc-ctl #sideView .sv-motor { fill:currentColor; fill-opacity:.35; }
+.lc-ctl #sideView .sv-sight { stroke-dasharray:3 5; stroke-width:1.2; }
+.lc-ctl #sideView .sv-person path { stroke-width:2.6; }
+.lc-ctl #sideView .sv-person .sv-hair, .lc-ctl #sideView .sv-dot { fill:currentColor; fill-opacity:.2; }
+.lc-ctl #sideView .sv-rest { color:var(--accent); }
+.lc-ctl #sideView .sv-dim { stroke-width:1; }
+.lc-ctl #sideView .sv-car rect { color:var(--accent); fill:var(--accent); fill-opacity:.18; stroke:var(--accent); }
+.lc-ctl #sideView .sv-car circle { stroke:var(--accent); }
+.lc-ctl #sideView .sv-plane { cursor:pointer; outline:none; }
+.lc-ctl #sideView .sv-plane.on, .lc-ctl #sideView .sv-plane:focus-visible { color:var(--accent); }
+.lc-ctl #sideView .sv-plane.on .sv-plate { fill:currentColor; fill-opacity:.3; stroke-width:2.8; }
+.lc-ctl #sideView .sv-plane .sv-hit { stroke:none; fill:transparent; }
+.lc-ctl #svCarriage { transition:transform .2s linear; }
+.lc-ctl #svCarriage.unknown { opacity:.45; }
+@media (max-width:800px) { .lc-ctl #sideView { height:auto; margin-top:8px; } }
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard #sideView { grid-column:3; grid-row:1 / span 3; }
+}
+.lc-ctl #sideView .sv-plane rect:not(.sv-plate) { stroke:none; fill:transparent; }
+
+/* Fit pass: whole page in one screen on laptops and desktops */
+.lc-ctl.lc-ctl .railcard { padding:4px 16px; }
+.lc-ctl #toast { top:auto !important; bottom:16px !important; }
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard { grid-template-columns:200px minmax(0,1fr); column-gap:16px; }
+  .lc-ctl.lc-ctl .railcard #sideView { grid-column:2; grid-row:1 / span 3; height:150px; }
+}
+@media (min-width:1151px) {
+  .lc-ctl.lc-ctl .inline-preview-box { height:clamp(200px, calc(100dvh - 478px), 600px); }
+  .lc-ctl.lc-ctl main { gap:8px; }
+  .lc-ctl.lc-ctl .guide { padding-block:8px; }
+  .lc-ctl.lc-ctl .dock { gap:6px; padding:10px; }
+}
+@media (min-width:1151px) and (max-height:780px) {
+  .lc-ctl.lc-ctl .o-grid { grid-template-columns:repeat(3,36px); grid-template-rows:repeat(3,36px); gap:4px; }
+  .lc-ctl.lc-ctl .o-btn { width:36px; height:36px; min-height:0; }
+  .lc-ctl.lc-ctl .o-rand { font-size:8px; }
+  .lc-ctl.lc-ctl .guide small, .lc-ctl.lc-ctl #oState { display:none; }
+  .lc-ctl.lc-ctl .dock .stim-btn, .lc-ctl.lc-ctl .dock .ct-btn { min-height:40px; }
+  .lc-ctl.lc-ctl .railcard #sideView { height:128px; }
+}
+@media (max-width:800px) {
+  .lc-ctl.lc-ctl .railcard { display:flex; flex-direction:column; align-items:center; padding:8px; }
+  .lc-ctl.lc-ctl .railcard #sideView { width:100%; height:auto; order:5; }
+}
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard > .rail-heading { grid-column:1 !important; grid-row:1 !important; align-self:end; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-row { grid-column:1 !important; grid-row:2 !important; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-sub { grid-column:1 !important; grid-row:3 !important; align-self:start; }
+}
+@media (min-width:1151px) { .lc-ctl.lc-ctl .inline-preview-box { height:clamp(200px, calc(100dvh - 432px), 620px); } }
+@media (min-width:801px) and (max-height:900px) {
+  .lc-ctl.lc-ctl .ll-sub, .lc-ctl.lc-ctl .dist-btn .d-raw, .lc-ctl.lc-ctl .dist-btn .d-ang { display:none; }
+  .lc-ctl.lc-ctl .dist-btn { padding:5px 4px; min-height:0; }
+  .lc-ctl.lc-ctl .dist-btn .d-cm { font-size:15px; }
+  .lc-ctl.lc-ctl .live-link-row { padding-block:6px; }
+  .lc-ctl.lc-ctl .side .pane > * { padding:10px; }
+  .lc-ctl.lc-ctl .side .sec { margin-bottom:5px; }
+  .lc-ctl.lc-ctl .hold-row { margin-top:4px; gap:2px; }
+  .lc-ctl.lc-ctl .hold-row input { min-height:32px; }
+  .lc-ctl.lc-ctl #holdState:empty { display:none; }
+}
+
+/* Readout sits under the heading, larger; rail takes the rest */
+@media (min-width:801px) {
+  .lc-ctl.lc-ctl .railcard { grid-template-columns:230px minmax(0,1fr); align-content:center; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-row, .lc-ctl.lc-ctl .railcard > .s-pos-sub { justify-self:start; text-align:left; margin:0; }
+  .lc-ctl.lc-ctl .railcard .s-pos-val { font-size:52px; line-height:1.05; }
+  .lc-ctl.lc-ctl .railcard > .s-pos-sub { font-size:13px; white-space:nowrap; }
+}
+/* 01 Test setup: visual plane and distance choices */
+.lc-ctl .plane-art { display:block; width:100%; height:34px; margin-bottom:4px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.lc-ctl .plane-art .hit { fill:currentColor; fill-opacity:.35; stroke-width:3; }
+.lc-ctl .plane-art .dim { opacity:.35; }
+.lc-ctl .d-icon { display:block; margin:0 auto 2px; fill:currentColor; }
+.lc-ctl .d-slot { display:flex; align-items:center; justify-content:center; height:28px; }
+.lc-ctl.lc-ctl #paneTest .eff-row, .lc-ctl.lc-ctl #paneTest .plane-info, .lc-ctl.lc-ctl #paneTest .dist-btn .d-raw, .lc-ctl.lc-ctl #paneTest .dist-btn .d-ang { display:none; }
+
+/* Graphic polish */
+.lc-ctl #sideView #svCone { fill:var(--accent); fill-opacity:.13; stroke:var(--accent); stroke-width:1; stroke-opacity:.45; }
+.lc-ctl #sideView #svDist { fill:var(--accent); font-size:11px; font-weight:700; }
+.lc-ctl #sideView .sv-beam { fill-opacity:.3; }
+.lc-ctl #sideView .sv-motor { fill-opacity:.6; }
+.lc-ctl #sideView .sv-car rect { fill-opacity:.9; }
+.lc-ctl #sideView .sv-car circle { fill:#fff; stroke:var(--accent); }
+.lc-ctl #sideView .sv-car, .lc-ctl #sideView .sv-plate { filter:drop-shadow(0 2px 2px rgb(0 0 0 / .22)); }
+.lc-ctl #sideView #svP2 .sv-plate { fill:#14161f; fill-opacity:1; }
+.lc-ctl #sideView #svP2 .sv-screen { stroke:#7fd4ff; stroke-width:3; }
+.lc-ctl #sideView #svP1 .sv-plate { stroke-dasharray:none; }
+.lc-ctl #sideView #svP2.on .sv-plate { stroke:var(--accent); }
+.lc-ctl #sideView .sv-person path { fill:none; }
+.lc-ctl #sideView .sv-person .sv-hair { fill:currentColor; fill-opacity:.35; }
+
+/* Jog buttons follow the drawing: patient on the right */
+.lc-ctl #sBtnBwd { order:1; } .lc-ctl #sBtnHome { order:2; } .lc-ctl #sBtnFwd { order:3; }
+.lc-ctl.lc-ctl .dock > .answers { order:4; }
+.lc-ctl .ans-row { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+.lc-ctl .ans-row button { min-height:40px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); color:var(--text); font-size:16px; cursor:pointer; }
+.lc-ctl .ans-row small { display:block; font-size:9px; color:var(--dim); }
+@media (min-width:801px) and (max-height:900px) {
+  .lc-ctl.lc-ctl .plane-art { height:22px; margin-bottom:0; }
+  .lc-ctl.lc-ctl .d-slot { height:18px; }
+  .lc-ctl.lc-ctl .d-icon { max-width:18px; }
+  .lc-ctl.lc-ctl #paneTest { gap:8px; }
+}
+
+/* Speed control */
+.lc-ctl .speed-box { margin:10px 0; padding:10px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; }
+.lc-ctl .speed-head { display:flex; justify-content:space-between; align-items:baseline; font-weight:600; font-size:13px; }
+.lc-ctl #speedVal { color:var(--accent); font-size:18px; }
+.lc-ctl #speedSlider { width:100%; accent-color:var(--accent); }
+.lc-ctl .speed-chips { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+.lc-ctl .speed-chips button { min-height:30px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
+.lc-ctl .speed-chips button.on { border-color:var(--accent); color:var(--accent); font-weight:700; }
+.lc-ctl .speed-note { margin-top:5px; font-size:11px; color:var(--dim); min-height:14px; }
+
+/* Depth-match & marker panel */
+.lc-ctl .match-row { display:grid; grid-template-columns:1fr 1.6fr 1fr; gap:4px; }
+.lc-ctl .match-row button { min-height:40px; border:1px solid var(--border); border-radius:8px;
+  background:var(--surface2); color:var(--text); font-family:var(--mono); font-size:13px; cursor:pointer; }
+.lc-ctl .match-row button:hover { border-color:var(--accent); }
+.lc-ctl .match-row small { display:block; font-size:9px; color:var(--dim); }
+.lc-ctl .match-row input { background:var(--bg); border:1px solid var(--border); border-radius:8px;
+  color:var(--text); font-family:var(--mono); font-size:11px; padding:0 10px; min-width:0; }
+.lc-ctl .match-row input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+.lc-ctl .tog-row .tog-sub { display:block; font-size:9px; opacity:.55; letter-spacing:.03em; margin-top:1px; }
+.lc-ctl .fval-input { width:92px; background:var(--bg); border:1px solid var(--border); border-radius:6px;
+  color:var(--text); font-family:var(--mono); font-size:12px; padding:2px 8px; text-align:right; }
+.lc-ctl .fval-input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+
+/* ── Module views (launcher → /controller?mode=lightspace|aa|settings|full) ── */
+.lc-ctl[data-mode="settings"] .sec-stimulus,
+.lc-ctl[data-mode="settings"] .orient-left,
+.lc-ctl:not([data-mode="full"]) .sec-contrast,
+.lc-ctl:not([data-mode="full"]) .sec-autorot,
+.lc-ctl:not([data-mode="full"]) .dock > .answers:not(#matchPanel):not(#aaPanel) { display:none; }
+/* calibration lives in the Settings module (and the full version) */
+.lc-ctl[data-mode="lightspace"] details,
+.lc-ctl[data-mode="aa"] details { display:none; }
+.lc-ctl[data-mode="lightspace"] .sec-angsize,
+.lc-ctl[data-mode="lightspace"] #aaPanel,
+.lc-ctl[data-mode="settings"] #aaPanel,
+.lc-ctl[data-mode="settings"] #matchPanel { display:none; }
+.lc-ctl[data-mode="settings"] #capSection,
+.lc-ctl[data-mode="settings"] #distSection,
+.lc-ctl[data-mode="aa"] #distSection { display:none; }
+.lc-ctl.lc-ctl #sideView .sv-plane .sv-plate { fill:#d5d9e0; fill-opacity:1; stroke:#8a93a3; stroke-width:1.5; stroke-dasharray:3 2; }
+.lc-ctl.lc-ctl #sideView .sv-plane.on .sv-plate { fill:#1a73e8; stroke:#8ec2ff; stroke-width:3; stroke-dasharray:none; }
+.lc-ctl.lc-ctl #sideView .sv-plane text { fill:#7b8494; font-weight:500; }
+.lc-ctl.lc-ctl #sideView .sv-plane.on text { fill:#1a73e8; font-weight:800; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell { border:2px dashed #9aa3b2; background:#eef0f4; color:#4b5363; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell * { color:#4b5363; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell.active { border:3px solid #0b57d0; background:#1a73e8; color:#fff; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell.active * { color:#fff; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell::after { content:"Not used"; display:block; font-weight:600; }
+.lc-ctl.lc-ctl #plateRef .plate-ref-cell.active::after { content:"✓ Use this plane"; font-weight:800; }
+.lc-ctl .locked { cursor:not-allowed; }
+.lc-ctl .aa-step { border-top:1px solid var(--border); padding:8px 0; }
+.lc-ctl .aa-line { display:flex; gap:6px; align-items:flex-end; margin-top:6px; }
+.lc-ctl .aa-line > * { flex:1; min-width:0; min-height:40px; }
+.lc-ctl #aaPanel input { width:100%; font-size:18px; }
+.lc-ctl #aaGoBtn:not(:disabled), .lc-ctl #aaRecBtn { background:#1565c0; border-color:#64b5f6; color:#fff; font-weight:700; }
+.lc-ctl #aaState { font-size:14px; padding:8px; border-left:4px solid #64b5f6; }
+.lc-ctl #aaList { white-space:pre-wrap; font-variant-numeric:tabular-nums; margin-top:4px; }
+.lc-ctl #exportKind { grid-column:1/-1; min-height:36px; background:#14161f; color:#fff; border:1px solid var(--border); border-radius:6px; }
 </style>
 </head>
 <body>
@@ -843,10 +1023,183 @@
 <div id="controller" class="lc-ctl" data-theme="dark"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
+/* ── Simulation mode (?sim=1) ────────────────────────────────────────────
+   Replaces navigator.serial with a virtual Arduino that speaks the Slider
+   firmware protocol (auto-home on first command, GOTO, SPEED, web jog,
+   estop handshake), so the whole console — capture, events, CSV — can be
+   exercised without the rig. Optional &simspeed=N runs the virtual rail
+   N× faster than real time. Without ?sim=1 this block does nothing. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.get("sim") !== "1") return;
+  var SPEED = parseFloat(q.get("simspeed")) || 1;
+  var fw = {
+    calibrated: false, cm: 100, estop: false, buf: "", timer: null,
+    jogWatch: null, moving: null, lastPos: 0, keepalive: 0, userCmS: 0, out: null,
+    min: 36, max: 132,
+    send: function (line) { if (fw.out) fw.out(line); },
+    pos: function () { fw.send(fw.calibrated ? "POS:" + fw.cm.toFixed(2) + "\n" : "UNHOMED\n"); },
+    tick: function () {
+      var m = fw.moving, t = Math.min(1, (performance.now() - m.t0) / m.dur);
+      fw.cm = m.from + (m.to - m.from) * t;
+      if (performance.now() - fw.lastPos >= 100) { fw.lastPos = performance.now(); fw.pos(); }
+      if (t >= 1) fw.finish();
+    },
+    finish: function () {
+      clearInterval(fw.timer); fw.timer = null;
+      if (fw.jogWatch) { clearInterval(fw.jogWatch); fw.jogWatch = null; }
+      if (fw.moving && fw.moving.kind !== "jog") fw.cm = fw.moving.to;
+      else if (fw.moving && Math.abs(fw.cm - fw.moving.from) < 0.1)   // MIN_JOG_STEPS floor
+        fw.cm = fw.moving.from + (fw.moving.to < fw.moving.from ? -0.1 : 0.1);
+      fw.moving = null;
+      fw.pos(); fw.send("STATE:IDLE\n"); fw.send("s02\n");
+    },
+    stop: function () { if (fw.timer) clearInterval(fw.timer); fw.timer = null; fw.moving = null; },
+    startMove: function (target, vCmS, kind) {
+      target = Math.min(fw.max, Math.max(fw.min, target));
+      var dist = Math.abs(target - fw.cm);
+      if (kind === "goto" && dist < 0.3) { fw.pos(); return; }   // "already there"
+      fw.stop();
+      fw.moving = { from: fw.cm, to: target, t0: performance.now(),
+                    dur: dist / (vCmS * SPEED) * 1000, kind: kind };
+      fw.send("STATE:MOVING\n"); fw.send("s01\n"); fw.lastPos = 0;
+      fw.timer = setInterval(fw.tick, 25);
+    },
+    home: function () {
+      fw.stop();
+      fw.send("STATE:MOVING\n"); fw.send("s01\n");
+      var ms = Math.abs(fw.max - 0.2 - fw.cm) / (2.25 * SPEED) * 1000 + 600;
+      setTimeout(function () {
+        fw.cm = fw.max - 0.2; fw.calibrated = true;
+        fw.pos(); fw.send("STATE:IDLE\n"); fw.send("s02\n");
+      }, ms);
+    },
+    command: function (line) {
+      if (fw.timer) {                                  // mid-move: only estop / jog keepalive / speed
+        if (line === "ESTOP") {
+          fw.stop(); fw.estop = true;
+          fw.send("ESTOP\n"); fw.send("s05\n"); fw.pos(); fw.send("STATE:IDLE\n"); fw.send("s02\n");
+        } else if (line === "JOG_FWD" || line === "JOG_BWD") {
+          fw.keepalive = performance.now();
+        } else if (line.indexOf("SPEED ") === 0) {
+          var v = parseFloat(line.slice(6));
+          if (v >= 0.2 && v <= 4) fw.userCmS = v;
+        } else { fw.finish(); }                        // JOG_STOP etc. brakes the move
+        return;
+      }
+      if (line.indexOf("SPEED ") === 0) {              // panel speed setting
+        var v2 = parseFloat(line.slice(6));
+        if (v2 >= 0.2 && v2 <= 4) fw.userCmS = v2;
+        return;
+      }
+      if (line.indexOf("EVENT ") === 0) {               // PowerRef trigger passthrough
+        fw.send("s" + line.slice(6) + "\n"); return;
+      }
+      if (line.indexOf("CAL ") === 0) {                 // rail limits → EEPROM
+        var cv = line.slice(4).split(",");
+        var cmn = parseFloat(cv[0]), cmx = parseFloat(cv[1]);
+        if (isFinite(cmn) && isFinite(cmx) && cmn >= 10 && cmx > cmn + 5 && cmx <= 250) {
+          fw.min = cmn; fw.max = cmx;
+          fw.send("CFG:" + cmn.toFixed(1) + "," + cmx.toFixed(1) + "\n");
+        } else fw.send("WARN:Bad CAL values\n");
+        return;
+      }
+      if (fw.estop && line !== "ESTOP" && line !== "ESTOP_CLEAR") {
+        if (line !== "ESTOP") fw.send("WARN:E-Stop active — send ESTOP_CLEAR to resume\n");
+        return;
+      }
+      if (line === "ESTOP")     { fw.estop = true; fw.send("ESTOP\n"); fw.send("s05\n"); fw.pos(); return; }
+      if (line === "ESTOP_CLEAR"){ fw.estop = false; fw.send("READY\n"); fw.pos(); return; }
+      if (line === "STATUS") {
+        fw.send("CFG:" + fw.min.toFixed(1) + "," + fw.max.toFixed(1) + "\n");
+        if (fw.calibrated) { fw.pos(); if (fw.estop) fw.send("ESTOP\n"); }
+        else fw.home();                                // first command auto-homes, like serialTick()
+        return;
+      }
+      if (!fw.calibrated) { fw.home(); return; }
+      if (line === "HOME")    { fw.home(); return; }
+      if (line === "JOG_STOP"){ fw.pos(); return; }
+      if (line === "JOG_FWD" || line === "JOG_BWD") {
+        var to = line === "JOG_FWD" ? fw.min : fw.max;
+        fw.moving = { from: fw.cm, to: to, t0: performance.now(),
+                      dur: Math.abs(to - fw.cm) / ((fw.userCmS || 3) * SPEED) * 1000, kind: "jog" };
+        fw.send("STATE:MOVING\n"); fw.send("s01\n"); fw.lastPos = 0; fw.keepalive = performance.now();
+        fw.timer = setInterval(fw.tick, 25);
+        fw.jogWatch = setInterval(function () {        // link lost → brake
+          if (performance.now() - fw.keepalive > 500) fw.finish();
+        }, 50);
+        return;
+      }
+      if (line.indexOf("GOTO ") === 0) {
+        var t = parseFloat(line.slice(5));
+        if (!(t >= fw.min && t <= fw.max)) {
+          fw.send("WARN:" + (t < fw.min ? "Below minimum " + fw.min + "cm — got " : "Above maximum " + fw.max + "cm — got ")
+                  + t.toFixed(1) + "cm\n");
+          return;
+        }
+        fw.startMove(t, fw.userCmS || 3.75, "goto");
+        return;
+      }
+    }
+  };
+  var encoder = new TextEncoder(), decoder = new TextDecoder();
+  var readerCtrl = null, readable = null;
+  fw.out = function (line) {
+    if (readerCtrl) { try { readerCtrl.enqueue(encoder.encode(line)); } catch (e) {} }
+  };
+  var mockPort = {
+    open: async function () { setTimeout(function () { fw.send("#BOOT\n"); }, 1200); },
+    close: async function () {},
+    get readable() {
+      if (!readable) readable = new ReadableStream({ start: function (c) { readerCtrl = c; } });
+      return readable;
+    },
+    get writable() {
+      var w = new WritableStream({
+        write: function (chunk) {
+          fw.buf += decoder.decode(chunk);
+          var i;
+          while ((i = fw.buf.indexOf("\n")) >= 0) {
+            var line = fw.buf.slice(0, i).trim();
+            fw.buf = fw.buf.slice(i + 1);
+            if (line) fw.command(line);
+          }
+        }
+      });
+      Object.defineProperty(mockPort, "writable", { value: w, configurable: true });
+      return w;
+    }
+  };
+  Object.defineProperty(navigator, "serial", {
+    configurable: true,
+    value: {
+      requestPort: function () { return Promise.resolve(mockPort); },
+      addEventListener: function () {},
+      removeEventListener: function () {}
+    }
+  });
+  window.__simSend = function (line) {   // test hook: inject protocol lines
+    if (line.indexOf("BTN:") === 0) {
+      fw.send(line + "\n");
+      if (line === "BTN:MATCH") fw.send("s03\n");
+    }
+    else fw.command(line);
+  };
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = document.createElement("div");
+    b.textContent = "SIMULATED RAIL · sim=1" + (SPEED !== 1 ? " · ×" + SPEED + " speed" : "");
+    b.setAttribute("style", "position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:9999;"
+      + "background:#5b3a1f;color:#ffd28a;border:1px solid #8a6a3f;border-radius:6px;padding:3px 12px;"
+      + "font:600 11px/1.7 ui-monospace,monospace;letter-spacing:.08em;pointer-events:none;");
+    document.body.appendChild(b);
+  });
+})();
+</script>
+<script>
 (() => {
   // ../tmp/controller-export/source/controller-markup.ts
   var CONTROLLER_MARKUP = `<header>
-  <div class="console-brand"><div class="logo">LANDOLT<em>·</em>C</div><span class="console-subtitle">Operator console</span></div>
+  <div class="console-brand"><div class="logo">LANDOLT<em>·</em>C</div><a id="backLauncher" href="/" style="display:inline-flex;align-items:center;min-height:36px;padding:0 12px;margin-right:8px;border:2px solid #1a73e8;border-radius:8px;color:#1a73e8;font-weight:700;text-decoration:none;white-space:nowrap">← Launcher</a><span class="console-subtitle">Operator console</span></div>
   <div class="rot-badge" id="rotBadge"><span class="pulse"></span>AUTO</div>
   <button class="theme-btn" id="themeBtn" title="Toggle day/night" aria-label="Toggle day/night theme" aria-pressed="false">☀️</button>
   <button class="s-jog-btn estop-btn" id="sBtnEstop" disabled aria-label="Emergency stop">⛔ STOP</button>
@@ -857,12 +1210,49 @@
   </div>
 </header>
 
-  <div class="railcard"><div class="rail-heading">Rail position<span>Arduino · live readout</span></div><div class="s-pos-row">
+  <div class="railcard">
+<svg id="sideView" viewBox="0 0 720 154" role="group" aria-label="Side view of slider rail, planes and patient, not to scale">
+  <text x="716" y="11" class="sv-note" text-anchor="end">Side view · not to scale</text>
+  <rect class="sv-beam" x="14" y="21" width="570" height="10" rx="2"/>
+  <path class="sv-belt" d="M14 15H584M14 37H584"/>
+  <g class="sv-pulley"><circle cx="14" cy="26" r="11"/><path id="svPulA" d="M6 26h16M14 18v16"/></g><g class="sv-pulley"><circle cx="584" cy="26" r="11"/><path id="svPulB" d="M576 26h16M584 18v16"/></g>
+  <rect class="sv-motor" x="598" y="15" width="24" height="22" rx="4"/>
+  <text x="14" y="52" class="sv-note" text-anchor="middle">A4</text><text x="584" y="52" class="sv-note" text-anchor="middle">A5</text><text x="610" y="49" class="sv-note" text-anchor="middle">motor</text>
+  <path class="sv-sight" d="M20 78H638"/>
+  <g transform="translate(605.2 42) scale(.8)" class="sv-person">
+    <path d="M52 30C56 10 98 8 102 38c2 14-4 22-9 27l1 17c14 4 22 14 24 40"/>
+    <path d="M52 30c0 7 1 9-1 13l-7 13 7 2-1 6 3 3-2 4c0 8 6 10 17 8l2 14c-12 7-18 17-20 31"/>
+    <path class="sv-hair" d="M52 30c8 2 17-2 21-8 2 12 9 14 15 18-1 9 2 17 5 25 7-7 11-16 9-27-4-30-46-28-50-8z"/>
+    <path d="M77 47c6-6 12 2 6 9-2 3-5 3-7 1"/><circle class="sv-dot" cx="56" cy="45" r="2"/>
+    <path class="sv-rest" d="M38 24v60M38 27h15M38 79h19M38 84v12l8 26"/>
+  </g>
+  <text x="678" y="153" text-anchor="middle">Patient</text>
+  <path id="svCone" d=""/>
+  <g id="svCarriage">
+    <path class="sv-rod" d="M58 36V63M0 63H130"/>
+    <circle class="sv-joint" cx="58" cy="63" r="3"/><g class="sv-car" transform="translate(58 0)"><rect x="-24" y="12" width="48" height="26" rx="7"/><circle cx="-12" cy="18" r="3.5"/><circle cx="12" cy="18" r="3.5"/><circle cx="-12" cy="32" r="3.5"/><circle cx="12" cy="32" r="3.5"/></g>
+    <g class="sv-plane" id="svP2" role="button" tabindex="0" aria-label="Select plane 2">
+      <rect class="sv-hit" x="-22" y="52" width="44" height="66"/>
+      <rect class="sv-plate" x="-7" y="60" width="14" height="48" rx="4"/>
+      <path class="sv-screen" d="M3 70V98"/>
+      <text x="0" y="140" text-anchor="middle">Plane 2</text>
+    </g>
+    <g class="sv-plane" id="svP1" role="button" tabindex="0" aria-label="Select plane 1">
+      <rect class="sv-hit" x="108" y="52" width="44" height="66"/>
+      <rect class="sv-plate" x="126" y="60" width="8" height="48" rx="3"/>
+      <text x="130" y="140" text-anchor="middle">Plane 1</text>
+    </g>
+    <path class="sv-dim" d="M0 112v12M58 112v12M130 112v12M2 118H8M50 118H56M60 118H73M115 118H128"/>
+    <text id="svGap2" x="94" y="122" text-anchor="middle" class="sv-note">15 cm</text><text id="svGap" x="29" y="122" text-anchor="middle" class="sv-note">29 cm</text>
+  </g>
+  <text id="svDist" x="130" y="10"></text>
+</svg>
+<div class="rail-heading">Rail position<span>Arduino · live readout</span></div><div class="s-pos-row">
           <span class="s-pos-val" id="sliderPosVal">---</span>
-          <span class="s-pos-unit">cm raw</span>
+          <span class="s-pos-unit">cm eff</span>
         </div>
         <div class="s-pos-sub">
-          <span class="eff">eff —</span> · <span class="ang">⌀ — mm @ —′</span>
+          <span class="eff">raw —</span> · <span class="ang">⌀ — mm @ —′</span>
         </div>
         <div class="s-rail-wrap" data-testid="rail-visualization" aria-label="Live Arduino rail position">
           <div class="rail-motion-label" aria-hidden="true"></div>
@@ -879,7 +1269,7 @@
   <div class="guide">
     <ol><li id="gDisp">Display</li><li id="gArd">Arduino</li><li id="gStim">Stimulus</li></ol>
     <p id="gMsg" aria-live="polite"></p>
-    <small>↑↓ adjust size · Esc emergency stop</small>
+    <small>↑ closer, ↓ farther (hold) · + − size · M match · T marker · Esc emergency stop</small>
   </div>
   <div class="inline-preview">
       <div class="preview-heading"><div class="sec">Live preview</div></div>
@@ -893,7 +1283,7 @@
       </div>
     </div>
   <div class="dock">
-  <div>
+  <div class="sec-stimulus">
     <div class="sec" style="margin-top:22px">Stimulus</div>
     <div class="stim-row">
       <button class="stim-btn stim-show" id="btnShow" aria-label="▶ Show"><span>▶ Show</span><kbd>Space</kbd></button>
@@ -915,7 +1305,7 @@
       </div>
     <div id="oState"></div>
     </div>
-  <div>
+  <div class="sec-contrast">
     <div class="sec">Contrast Mode</div>
     <div class="ct-row">
       <button class="ct-btn ct-pos active" id="ctPos"><div class="ct-swatch sw-pos"></div>White on Black</button>
@@ -951,6 +1341,8 @@
       <span class="ll-label">LIVE SIZE LINK<span class="ll-sub">C size tracks slider in real time</span></span>
       <button class="toggle-sm on" id="liveLinkToggle" style="pointer-events:none"></button>
     </div>
+    <div id="holdState" aria-live="polite"></div>
+    <div id="distSection">
     <div class="sec" style="margin-top:10px">Distance</div>
     <div class="dist-grid" id="distGrid">
       <button class="dist-btn" data-dist="0.45" data-mm="6.55">
@@ -978,12 +1370,13 @@
         <span class="d-ang">≈ 50.01′</span>
       </button>
     </div>
+    </div>
   </div>
 
-  <div>
+  <div class="sec-angsize">
     <div class="sec">Angular Size (full diameter)</div>
     <div class="field">
-      <div class="field-row"><span>Degrees</span><span class="fval" id="angVal">0.833°</span></div>
+      <div class="field-row"><span>Degrees</span><input type="number" id="angInput" class="fval-input" aria-label="Angular size in degrees" min="0.2" max="3" step="0.001" value="0.833"></div>
       <input type="range" id="angSlider" aria-label="Angular size in degrees" min="0.2" max="3.0" step="0.001" value="0.833">
     </div>
     <div class="step-row">
@@ -1000,7 +1393,7 @@
     </div>
   </div>
 
-  <div>
+  <div class="sec-autorot">
     <div class="sec">Auto-Rotate</div>
     <div class="tog-row">
       <span class="tog-label">Enabled</span>
@@ -1023,7 +1416,7 @@
       </div>
       <div class="calib-field">
         <label for="calOff1">Plane 1 offset</label>
-        <input type="number" id="calOff1" step="0.1" value="29">
+        <input type="number" id="calOff1" step="0.1" value="28">
       </div>
       <div class="calib-field">
         <label for="calMin">Rail min (raw)</label>
@@ -1031,14 +1424,21 @@
       </div>
       <div class="calib-field">
         <label for="calMax">Rail max (raw)</label>
-        <input type="number" id="calMax" step="0.1" value="131">
+        <input type="number" id="calMax" step="0.1" value="132">
       </div>
     </div>
     <div class="hint" style="margin-top:6px">
       eff = raw − offset. Plane 2 offset 0 means eff = raw.
-      Plane 1 offset 29 means eff = raw − 29.
+      Plane 1 offset 28 means eff = raw − 28.
       Edit if your plate's faces measure differently.
     </div>
+    <div class="calib-row" style="margin-top:14px">
+      <div class="calib-field">
+        <label for="holdCm">Stop resizing below (cm)</label>
+        <input type="number" id="holdCm" min="1" max="132" step="0.5" placeholder="Off">
+      </div>
+    </div>
+    <div class="hint" style="margin-top:6px">Closer than this, the C keeps its size. Off when empty; resets on reload.</div>
   </div>
 
   </div>
@@ -1057,9 +1457,15 @@
         <button class="serial-btn" id="serialBtn">Connect</button>
       </div>
       <div class="slider-body">
-        <div class="sec" style="margin-top:8px">Manual position (raw cm)</div>
+        <div class="speed-box">
+          <div class="speed-head"><label for="speedSlider">Movement speed</label><output id="speedVal">2.0 cm/s</output></div>
+          <input type="range" id="speedSlider" min="0.2" max="4" step="0.1" value="2">
+          <div class="speed-chips"><button type="button" data-speed="0.5">0.5</button><button type="button" data-speed="1">1</button><button type="button" data-speed="2">2</button><button type="button" data-speed="3">3</button></div>
+          <div class="speed-note" id="speedNote"></div>
+        </div>
+        <div class="sec" style="margin-top:8px" id="gotoLabel">Manual position (eff cm)</div>
         <div class="s-goto-row">
-          <input type="number" class="s-goto-input" id="sGotoInput" aria-label="Manual position in raw centimetres" min="36" max="131" step="0.1" placeholder="36–131 cm…" disabled>
+          <input type="number" class="s-goto-input" id="sGotoInput" aria-label="Manual position in effective centimetres" min="36" max="132" step="0.1" placeholder="36–132 cm eff…" disabled>
           <button class="s-goto-btn" id="sBtnGoto" disabled>Go</button>
         </div>
         <div class="s-jog-row" style="margin-top:8px">
@@ -1068,6 +1474,7 @@
 
           <button class="s-jog-btn" id="sBtnBwd" disabled title="Move 0.1 cm toward home">← Farther</button>
         </div>
+        <div id="capSection">
         <div class="sec capture-heading">Measurement capture</div>
         <div class="s-cap-row">
           <input type="text" class="s-cap-name" id="capNameInput" aria-label="Measurement name" placeholder="e.g. subject-01 acuity" maxlength="60" autocomplete="off" spellcheck="false">
@@ -1075,6 +1482,7 @@
         <div class="s-cap-btns">
           <button class="s-cap-btn" id="capStartBtn">Start Capture</button>
           <button class="s-cap-btn" id="capStopBtn" disabled>Stop Capture</button>
+          <select id="exportKind" aria-label="What to export"><option value="full">Full log (all rows)</option><option value="events">Events only (no heartbeat or position rows)</option><option value="answers">Responses, matches and markers</option></select>
           <button class="s-cap-btn" id="capExportBtn" disabled>Export CSV</button>
         </div>
         <div class="s-cap-status state-idle" id="capStatus" aria-live="polite">
@@ -1087,6 +1495,7 @@
         </div>
         <div class="no-serial-warn" id="noSerialWarn" style="display:none">
           ⚠ Web Serial requires Chrome or Edge (desktop).
+        </div>
         </div>
       </div>
     </div>
@@ -1112,7 +1521,7 @@
 
   // ../tmp/controller-export/source/rail.ts
   function defaultCalib() {
-    return { MIN_SLIDER_CM: 36, MAX_SLIDER_CM: 131, PLANE_OFFSET: { extended: 0, normal: 29 } };
+    return { MIN_SLIDER_CM: 36, MAX_SLIDER_CM: 132, PLANE_OFFSET: { extended: 0, normal: 28 } };
   }
   function rawCmToEffCm(c, mode, rawCm) {
     return Math.max(0, rawCm - c.PLANE_OFFSET[mode]);
@@ -1190,6 +1599,9 @@
   var errMsg = (e) => e instanceof Error ? e.message : String(e);
   function mountController(root) {
     root.innerHTML = CONTROLLER_MARKUP;
+    // ── Module view: the launcher opens /controller?mode=lightspace|aa|settings|full ──
+    const MODE = new URLSearchParams(location.search).get("mode") || "full";
+    root.setAttribute("data-mode", MODE);
     const ac = new AbortController;
     const sig = { signal: ac.signal };
     let disposed = false;
@@ -1258,10 +1670,26 @@
       autoRotate: true,
       intervalSec: 2
     };
+    let realDistM = P.distM, holdCm = 0;
+    {   // module settings persist across pages (Settings module writes these)
+      const savedAng = parseFloat(storageGet("lcAngSize") ?? "");
+      if (Number.isFinite(savedAng)) P.angSizeDeg = Math.min(3, Math.max(0.2, savedAng));
+    }
+    Object.defineProperty(P, "distM", {
+      get: () => Math.max(realDistM, holdCm / 100),
+      set: (v) => { realDistM = v; }
+    });
     let trialActive = false;
     let currentOrient = 0;
     let autoRotTimer = null;
-    let planeMode = "extended";
+    const LOCKED_PLANE = MODE === "aa" ? "normal" : MODE === "lightspace" ? "extended" : null;
+    let planeMode = LOCKED_PLANE || "extended";
+    for (const c of root.querySelectorAll("#plateRef .plate-ref-cell")) {
+      c.classList.toggle("active", c.dataset.plane === planeMode);
+      c.classList.toggle("locked", !!LOCKED_PLANE && c.dataset.plane !== LOCKED_PLANE);
+    }
+    for (const [id, m] of [["svP1", "normal"], ["svP2", "extended"]])
+      root.querySelector("#" + id)?.classList.toggle("locked", !!LOCKED_PLANE && m !== LOCKED_PLANE);
     let liveLinkOn = true;
     const CALIB = defaultCalib();
     let sliderPosCm = null;
@@ -1322,6 +1750,8 @@
             blankStimulus();
             showToast("Display lost. Press Show after it reconnects.");
           }
+          if (n > 0 && !trialActive && !leftoverCleared) transport?.sendCommand({ type: "blank" });
+          if (n > 0) leftoverCleared = true;
           connDot.className = "conn-dot" + (n > 0 ? " live" : "");
           connLabel.textContent = n === 0 ? "No display" : `${n} display${n > 1 ? "s" : ""} live`;
         },
@@ -1338,7 +1768,10 @@
         }
       });
     }
+    let onStimulus = null;
+    let leftoverCleared = false;
     function cmd(obj) {
+      onStimulus?.(obj);
       transport?.sendCommand(obj);
       switch (obj.type) {
         case "show":
@@ -1373,9 +1806,23 @@
     });
     ro.observe(previewBox);
     const angSlider = $("angSlider");
+    const angInput = $("angInput");
+    function syncAngInput() {
+      if (document.activeElement !== angInput)
+        angInput.value = P.angSizeDeg.toFixed(3);
+    }
+    angInput.addEventListener("input", () => {
+      const v = parseFloat(angInput.value);
+      if (Number.isFinite(v)) nudgeAngle(v - P.angSizeDeg);   // same path as the +/− keys
+    });
+    angInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.stopPropagation(); angInput.blur(); }
+    });
+    angInput.addEventListener("blur", syncAngInput);
     function syncAngSlider() {
       angSlider.value = String(P.angSizeDeg);
-      text("angVal", P.angSizeDeg.toFixed(3) + "°");
+      syncAngInput();
+      storageSet("lcAngSize", String(P.angSizeDeg));
       previewState.angSizeDeg = P.angSizeDeg;
       previewState.distM = P.distM;
       renderPreview();
@@ -1392,7 +1839,7 @@
     }
     angSlider.addEventListener("input", () => {
       P.angSizeDeg = +angSlider.value;
-      text("angVal", P.angSizeDeg.toFixed(3) + "°");
+      syncAngInput();
       updateInfo();
       cmd({ type: "config", angSizeDeg: P.angSizeDeg });
     });
@@ -1406,6 +1853,7 @@
       });
     }
     updateInfo();
+    syncAngSlider();     // apply the persisted angular size to the slider + input
     const ctPos = $("ctPos");
     const ctNeg = $("ctNeg");
     function setContrast(negative) {
@@ -1423,19 +1871,21 @@
     const plateCells = $$("#plateRef .plate-ref-cell");
     const posSubEl = root.querySelector(".s-pos-sub");
     function refreshPlateRefLabels() {
-      text("refNrm", planeMinEff(CALIB, "normal").toFixed(1) + " cm");
-      text("refExt", planeMinEff(CALIB, "extended").toFixed(1) + " cm");
+      text("refNrm", "min " + planeMinEff(CALIB, "normal").toFixed(1) + " cm");
+      text("refExt", "min " + planeMinEff(CALIB, "extended").toFixed(1) + " cm");
     }
     refreshPlateRefLabels();
     function setPlaneMode(mode) {
       if (mode !== "normal" && mode !== "extended")
         return;
+      if (LOCKED_PLANE && mode !== LOCKED_PLANE)
+        return void showToast(`Use Plane ${LOCKED_PLANE === "normal" ? 1 : 2} for this test`);
       if (planeMode === mode)
         return;
       const oldOff = CALIB.PLANE_OFFSET[planeMode];
       planeMode = mode;
       if (sliderPosCm === null)
-        P.distM = Math.max(0.01, P.distM + (oldOff - CALIB.PLANE_OFFSET[mode]) / 100);
+        P.distM = Math.max(0.01, realDistM + (oldOff - CALIB.PLANE_OFFSET[mode]) / 100);
       for (const cell of plateCells)
         cell.classList.toggle("active", cell.dataset["plane"] === mode);
       refreshPlateRefLabels();
@@ -1447,6 +1897,7 @@
       syncAngSlider();
       updateInfo();
       cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+      refreshGotoRange();
       showToast(`Plane ${mode === "normal" ? "1 (patient-side)" : "2 (rod-side)"} — offset ${CALIB.PLANE_OFFSET[mode].toFixed(1)} cm`);
     }
     for (const cell of plateCells) {
@@ -1467,6 +1918,106 @@
       if (liveLinkOn)
         refreshEffectiveDistance();
     });
+    // Rail stretches to whatever width the card gives it
+    const sv = document.getElementById("sideView");
+    let railW = 720;
+    function fitRail() {
+      const box = sv.getBoundingClientRect();
+      if (!box.height) return;
+      railW = Math.max(720, Math.round(box.width * 154 / box.height));
+      sv.setAttribute("viewBox", `0 0 ${railW} 154`);
+      const q = (sel) => sv.querySelector(sel), end = railW - 136;
+      q(":scope > text.sv-note").setAttribute("x", railW - 4);
+      q(".sv-beam").setAttribute("width", end - 14);
+      q(".sv-belt").setAttribute("d", `M14 15H${end}M14 37H${end}`);
+      q("#svPulB").previousElementSibling.setAttribute("cx", end);
+      q("#svPulB").setAttribute("d", `M${end - 8} 26h16M${end} 18v16`);
+      q(".sv-motor").setAttribute("x", end + 14);
+      const labels = sv.querySelectorAll(":scope > text");
+      labels[2].setAttribute("x", end);
+      labels[3].setAttribute("x", end + 26);
+      labels[4].setAttribute("x", railW - 42);
+      q(".sv-sight").setAttribute("d", `M20 78H${railW - 82}`);
+      q(".sv-person").setAttribute("transform", `translate(${railW - 114.8} 42) scale(.8)`);
+    }
+    new ResizeObserver(fitRail).observe(sv);
+    // Small pictures for the setup column (patient on the right, as above)
+    document.querySelectorAll("#plateRef > *").forEach((btn, i) => {
+      const x1 = 54, x2 = 26, on = i === 0 ? x1 : x2, off = i === 0 ? x2 : x1;
+      btn.insertAdjacentHTML("afterbegin",
+        `<svg class="plane-art" viewBox="0 0 100 34" aria-hidden="true"><path d="M8 5h58M${x2 + 13} 5V14M${x2} 14H${x1}"/><rect class="hit" x="${on - 3}" y="10" width="6" height="21" rx="2"/><rect class="dim" x="${off - 3}" y="10" width="6" height="21" rx="2"/><path d="M80 20q8-8 16 0q-8 8-16 0z"/></svg>`);
+    });
+    const distCards = [...document.querySelectorAll(".dist-btn")];
+    distCards.forEach((btn) => btn.insertAdjacentHTML("afterbegin",
+      `<span class="d-slot"><svg class="d-icon" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M98 20A100 100 0 1 1 98-20L57-20A60 60 0 1 0 57 20Z"/></svg></span>`));
+    function sizeDistIcons() {          // icon width follows the real diameter in mm
+      for (const btn of distCards) {
+        const mm = parseFloat(btn.querySelector(".d-mm").textContent.replace(/[^\d.]/g, "")) || 0;
+        btn.querySelector(".d-icon").style.width = `${Math.max(5, Math.min(28, mm * 1.4))}px`;
+      }
+    }
+    every(sizeDistIcons, 200);
+    const svCar = document.getElementById("svCarriage");
+    const svPlanes = [document.getElementById("svP1"), document.getElementById("svP2")];
+    svPlanes.forEach((g, i) => {
+      const pick = () => document.querySelectorAll("#plateRef > *")[i].click();
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick(); }
+      });
+    });
+    // Rig constant: the carriage sight reference sits 13 cm in front of plane 2's
+    // plate; the remaining plane-1↔plane-2 gap fills the second label.
+    const CARRIAGE_TO_PLANE2_CM = 13;
+    function drawSideView() {
+      const first = planeMode === "normal";
+      svPlanes[0].classList.toggle("on", first);
+      svPlanes[1].classList.toggle("on", !first);
+      const min = CALIB.MIN_SLIDER_CM, span = CALIB.MAX_SLIDER_CM - min;
+      const f = sliderPosCm === null ? 0.5 : Math.max(0, Math.min(1, (sliderPosCm - min) / span));
+      svCar.style.transform = `translateX(${railW - 260 - f * (railW - 332)}px)`;   // patient is on the right
+      // pulleys and belt follow the real position: one pulley turn per 4 cm
+      const cm = sliderPosCm === null ? 0 : sliderPosCm;
+      for (const [id, x] of [["svPulA", 14], ["svPulB", railW - 136]])
+        document.getElementById(id).setAttribute("transform", `rotate(${-(cm % 4) * 90} ${x} 26)`);
+      document.querySelector("#sideView .sv-belt").style.strokeDashoffset = `${cm * 8}px`;
+      svCar.classList.toggle("unknown", sliderPosCm === null);
+      document.getElementById("svGap").textContent =
+        `${CARRIAGE_TO_PLANE2_CM} cm`;
+      document.getElementById("svGap2").textContent =
+        `${CALIB.PLANE_OFFSET.normal - CALIB.PLANE_OFFSET.extended - CARRIAGE_TO_PLANE2_CM} cm`;
+    }
+    every(drawSideView, 100);
+    function drawSight() {
+      const first = planeMode === "normal", known = sliderPosCm !== null;
+      const cone = document.getElementById("svCone"), label = document.getElementById("svDist");
+      let txt = "Position unknown";
+      if (known) {
+        const min = CALIB.MIN_SLIDER_CM, span = CALIB.MAX_SLIDER_CM - min;
+        const f = Math.max(0, Math.min(1, (sliderPosCm - min) / span));
+        const x = railW - 260 - f * (railW - 332) + (first ? 134 : 7);
+        cone.setAttribute("d", `M${railW - 70} 78L${x} 62V106Z`);
+        const eff = sliderPosCm - CALIB.PLANE_OFFSET[planeMode];
+        txt = `Eye to Plane ${first ? 1 : 2}: ${eff.toFixed(1)} cm`;
+      } else cone.setAttribute("d", "");
+      if (label.textContent !== txt) label.textContent = txt;
+    }
+    every(drawSight, 100);
+    const holdInput = document.getElementById("holdCm");
+    function showHoldState() {
+      const active = holdCm > 0 && realDistM * 100 < holdCm;
+      const text = active ? `Size held at ${holdCm} cm` : "";
+      const el = document.getElementById("holdState");
+      if (el.textContent !== text) el.textContent = text;
+    }
+    holdInput.addEventListener("input", () => {
+      holdCm = Math.max(0, parseFloat(holdInput.value) || 0);
+      updateInfo();
+      renderPreview();
+      cmd({ type: "config", distM: P.distM, angSizeDeg: P.angSizeDeg });
+      showHoldState();
+    });
+    every(showHoldState, 150);
     function refreshEffectiveDistance() {
       if (sliderPosCm === null) {
         updatePlaneInfo();
@@ -1506,6 +2057,10 @@
       planeInfoEl.textContent = sliderPosCm === null ? "—" : rawCmToEffCm2(sliderPosCm).toFixed(1);
       planeDeltaEl.textContent = sliderPosCm === null ? `${planeLbl} · Δ ${off.toFixed(1)} cm` : `raw ${sliderPosCm.toFixed(1)} · ${planeLbl} · Δ ${off.toFixed(1)} cm`;
       planeDeltaEl.style.display = "inline";
+      if (sliderPosCm !== null) {                 // the big number is the eff position
+        displayTarget = rawCmToEffCm2(sliderPosCm);
+        animateSliderDisplay();
+      }
     }
     function updatePosSub() {
       if (!posSubEl)
@@ -1515,13 +2070,13 @@
       if (!eff || !ang)
         return;
       if (sliderPosCm === null) {
-        eff.textContent = "eff —";
+        eff.textContent = "raw —";
         ang.textContent = "⌀ — mm @ —′";
         return;
       }
       const effCm = rawCmToEffCm2(sliderPosCm);
       const mm = calcPhysMm(effCm / 100, P.angSizeDeg);
-      eff.textContent = `eff ${effCm.toFixed(1)} cm`;
+      eff.textContent = `raw ${sliderPosCm.toFixed(1)} cm`;
       ang.textContent = `⌀ ${mm.toFixed(2)} mm @ ${gapArcminNow().toFixed(2)}′`;
     }
     const calOff2 = $("calOff2");
@@ -1550,18 +2105,20 @@
       } else
         showToast("Rail max must be greater than rail min");
       loadCalibInputs();
-      storageSet("lcCalib", JSON.stringify(CALIB));
+      storageSet("lcCalib2", JSON.stringify(CALIB));
+      if (serialConnected && CALIB.MAX_SLIDER_CM > CALIB.MIN_SLIDER_CM)
+        sendCommand("CAL " + CALIB.MIN_SLIDER_CM + "," + CALIB.MAX_SLIDER_CM, "cal");   // limits → Arduino EEPROM
       refreshPlateRefLabels();
       refreshPresetButtons();
       refreshDistButtons();
       updatePresetSubtitles();
       updateDistCardSubtitles();
       refreshEffectiveDistance();
-      sGotoInput.min = String(CALIB.MIN_SLIDER_CM);
-      sGotoInput.max = String(CALIB.MAX_SLIDER_CM);
+      sGotoInput.min = String(planeMinEff(CALIB, planeMode));
+      sGotoInput.max = String(CALIB.MAX_SLIDER_CM - CALIB.PLANE_OFFSET[planeMode]);
     }
     try {
-      const saved = JSON.parse(storageGet("lcCalib") ?? "null");
+      const saved = JSON.parse(storageGet("lcCalib2") ?? "null");
       if (saved && typeof saved === "object") {
         const s = saved;
         const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -1675,7 +2232,8 @@
         distM: P.distM,
         angSizeDeg: P.angSizeDeg,
         orientation: currentOrient,
-        negativeContrast: P.negativeContrast
+        negativeContrast: P.negativeContrast,
+        fresh: true
       });
       if (P.autoRotate)
         startAutoRot();
@@ -1709,9 +2267,31 @@
       else if (k === "d")
         themeBtn.click();
       else if (k === "arrowup" || k === "arrowdown") {
+        if (e.target instanceof Element && e.target.matches("input[type=range]"))
+          return;                                 // let a focused slider keep its arrow keys
+        e.preventDefault();                       // Up = closer, Down = farther (hold to move)
+        if (e.repeat) return;
+        if (!serialConnected) return void showToast("Connect the Arduino to move the tablet");
+        startJogHold(k === "arrowup" ? "JOG_FWD" : "JOG_BWD", k === "arrowup" ? sBtnFwd : sBtnBwd);
+      } else if (k === "m") {
+        logMatch();
+      } else if (k === "t") {
+        logMarker();
+      } else if (k === "f" || k === "v") {
+        if (!participantControl) return;
+        if (e.target instanceof Element && e.target.matches("input[type=range]")) return;
+        e.preventDefault();                      // participant rail control (hold to move)
+        if (e.repeat) return;
+        if (!serialConnected) return void showToast("Connect the Arduino to move the tablet");
+        startJogHold(k === "f" ? "JOG_FWD" : "JOG_BWD", k === "f" ? sBtnFwd : sBtnBwd, "participant");
+      } else if (k === "+" || k === "=" || k === "-") {
         e.preventDefault();
-        nudgeAngle(k === "arrowup" ? 0.05 : -0.05);
+        nudgeAngle(k === "-" ? -0.05 : 0.05);
       }
+    }, sig);
+    document.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (e.key === "ArrowUp" || e.key === "ArrowDown" || k === "f" || k === "v") stopJogHold();
     }, sig);
     let captureState = "idle";
     let captureRows = [];
@@ -1719,6 +2299,7 @@
     let capTimer = null;
     let capStartEff = null;
     let lastPosAt = null;
+    let lastLoggedPosCm = null;
     const capNameInput = $("capNameInput");
     const capStartBtn = $("capStartBtn");
     const capStopBtn = $("capStopBtn");
@@ -1761,7 +2342,37 @@
       capStartBtn.classList.toggle("rec-active", s === "capturing");
     }
     const fix = (v, n) => v === null ? "" : v.toFixed(n);
-    function logSample(event) {
+    let exported = true, discardAsked = -1e9;
+    function moveSpeed() {
+      return Number(document.getElementById("speedSlider").value).toFixed(1);
+    }
+    function showSpeed() {
+      const v = Number(moveSpeed());
+      document.getElementById("speedVal").textContent = `${v.toFixed(1)} cm/s`;
+      document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("on", Number(b.dataset.speed) === v));
+      // the same cm/s is a much faster change in accommodation demand when near
+      const eff = sliderPosCm === null ? null : sliderPosCm - CALIB.PLANE_OFFSET[planeMode];
+      const text = eff > 0 ? `Now ≈ ${(100 * v / (eff * eff)).toFixed(3)} D/s · 45 cm of travel takes ${(45 / v).toFixed(0)} s`
+                           : `45 cm of travel takes ${(45 / v).toFixed(0)} s`;
+      const el = document.getElementById("speedNote");
+      if (el.textContent !== text) el.textContent = text;
+    }
+    {   // module settings persist across pages (Settings module writes these)
+      const savedSpd = parseFloat(storageGet("lcSpeed") ?? "");
+      if (Number.isFinite(savedSpd) && savedSpd >= 0.2 && savedSpd <= 4)
+        document.getElementById("speedSlider").value = String(savedSpd);
+    }
+    document.getElementById("speedSlider").addEventListener("input", () => {
+      showSpeed();
+      storageSet("lcSpeed", String(document.getElementById("speedSlider").value));
+    });
+    document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => {
+      document.getElementById("speedSlider").value = b.dataset.speed;
+      showSpeed();
+      storageSet("lcSpeed", String(b.dataset.speed));
+    }));
+    every(showSpeed, 200);
+    function logSample(event, answer = ["", "", ""], detail = "") {
       if (captureState !== "capturing")
         return;
       const now = performance.now();
@@ -1773,6 +2384,7 @@
       captureRows.push([
         ((now - capT0) / 1000).toFixed(3),
         fmtStamp(new Date),
+        new Date().toISOString(),
         event,
         capNameInput.value.trim() || "measurement",
         fix(eff, 2),
@@ -1786,19 +2398,300 @@
         Math.log10(gapArcmin).toFixed(3),
         trialActive ? 1 : 0,
         trialActive ? currentOrient : "",
-        P.negativeContrast ? "black_on_white" : "white_on_black"
+        P.negativeContrast ? "black_on_white" : "white_on_black",
+        ...answer,
+        moveSpeed(),
+        detail
       ]);
       updateCaptureUI();
     }
+    let onset = null, onsetDir = null, answered = false;
+    onStimulus = (o) => {
+      if (o.type === "blank") onset = null;
+      else if (o.type === "show" || o.type === "rotate") {
+        if (o.fresh || onset === null || o.orientation !== onsetDir) {
+          onset = performance.now(); onsetDir = o.orientation; answered = false;
+        }
+      } else return;
+      queueMicrotask(() => logSample(o.type));
+    };
+    function respond(dir) {
+      if (captureState !== "capturing") return void showToast("Start Capture before entering answers");
+      if (!trialActive || onset === null) return void showToast("Show the stimulus first");
+      if (answered) return void showToast("Already answered. Show the next one.");
+      answered = true;
+      logSample("response", [dir === null ? "cant_tell" : dir, dir === currentOrient ? 1 : 0,
+        ((performance.now() - onset) / 1000).toFixed(3)]);
+      showToast("Answer recorded");
+    }
+    document.querySelector(".dock").insertAdjacentHTML("beforeend",
+      `<div class="answers"><div class="sec">Patient’s answer</div><div class="ans-row">` +
+      [[270, "↑", "I"], [180, "←", "J"], [90, "↓", "K"], [0, "→", "L"], ["", "?", "N"]].map(([d, a, k]) =>
+        `<button type="button" data-ans="${d}" title="${d === "" ? "Cannot tell" : "Gap " + a} (${k})">${a}<small>${k}</small></button>`).join("") +
+      `</div></div>`);
+    document.querySelectorAll("[data-ans]").forEach((b) =>
+      b.addEventListener("click", () => respond(b.dataset.ans === "" ? null : Number(b.dataset.ans))));
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.matches("input:not([type=range])")) return;
+      const map = { i: 270, j: 180, k: 90, l: 0, n: null }, key = e.key.toLowerCase();
+      if (key in map) respond(map[key]);
+    }, sig);
+    // ── Depth match: participant decision event + timestamped markers ──
+    document.querySelector(".dock").insertAdjacentHTML("beforeend",
+      `<div class="answers" id="matchPanel"><div class="sec">Depth match & markers</div>` +
+      `<div class="match-row">` +
+      `<button type="button" id="btnMatch" title="Reference position matches the perceived depth — logs position + time (M)">✓ Match<small>M</small></button>` +
+      `<input type="text" id="markNote" placeholder="Marker note (Enter = log)" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Marker note">` +
+      `<button type="button" id="btnMark" title="Log a timestamped marker event (T)">⚑ Marker<small>T</small></button>` +
+      `</div>` +
+      `<div class="tog-row" style="margin-top:8px"><span class="tog-label">Participant rail control<span class="tog-sub">keys F closer · V farther (hold) · M match</span></span>` +
+      `<button class="toggle" id="partToggle" aria-label="Toggle participant rail control"></button></div></div>`);
+    const markNoteInput = $("markNote");
+    if (MODE === "aa") $("matchPanel").style.display = "none";
+    let participantControl = false;
+    let lastMarkAt = null;
+    function logMatch(source = "key") {
+      if (MODE === "aa") return;
+      if (captureState !== "capturing")
+        return void showToast("Start Capture before recording a match");
+      const parts = [];
+      if (onset !== null)
+        parts.push("since_show_s=" + ((performance.now() - onset) / 1000).toFixed(3));
+      if (lastMarkAt !== null)
+        parts.push("since_marker_s=" + ((performance.now() - lastMarkAt) / 1000).toFixed(3));
+      logSample("match", ["", "", ""], (source !== "key" ? source + " " : "") + parts.join(" "));
+      if (source === "key")                       // pendant already fired the hardware trigger
+        serialWriter?.write("EVENT 03\n")?.catch(() => {});
+      showToast("Match recorded");
+    }
+    function logMarker() {
+      if (MODE === "aa") return;
+      if (captureState !== "capturing")
+        return void showToast("Start Capture before markers");
+      const note = markNoteInput.value.trim();
+      lastMarkAt = performance.now();
+      logSample("marker", ["", "", ""], note);
+      serialWriter?.write("EVENT 04\n")?.catch(() => {});
+      markNoteInput.value = "";
+      showToast("Marker recorded");
+    }
+    $("btnMatch").addEventListener("click", () => logMatch());
+    $("btnMark").addEventListener("click", () => logMarker());
+    markNoteInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.stopPropagation();
+        logMarker();
+        markNoteInput.blur();
+      }
+    });
+    $("partToggle").addEventListener("click", () => {
+      participantControl = !participantControl;
+      $("partToggle").className = "toggle" + (participantControl ? " on" : "");
+    });
+    // ── AA sweep test: range sweep with Go-delay, stop & trim, auto-capture ──
+    document.querySelector(".dock").insertAdjacentHTML("beforeend",
+      `<div class="answers" id="aaPanel">` +
+      `<div class="sec">AA range (eff cm), Plane 1</div><div class="aa-step"><b>1. Start position</b><div class="aa-line"><div class="calib-field"><label for="aaStart">Start</label><input type="number" id="aaStart" step="0.1"></div><button class="s-cap-btn" id="aaSetBtn">Set</button></div></div><div class="aa-step"><b>2. Sweep</b><div class="aa-line"><div class="calib-field"><label for="aaEnd">End</label><input type="number" id="aaEnd" step="0.1"></div><div class="calib-field"><label for="aaDelay">Delay (s)</label><input type="number" id="aaDelay" min="0" step="1" value="0"></div><button class="s-cap-btn" id="aaGoBtn" disabled>Go</button></div><div class="aa-line"><button class="s-cap-btn" id="aaMinBtn">Start = Min</button><button class="s-cap-btn" id="aaMaxBtn">End = Max</button></div></div><div class="speed-note" id="aaState" role="status">Enter Start, then press Set.</div><div class="aa-step"><b>3. Stop (Enter), trim, record</b><div class="aa-line"><button class="s-jog-btn" id="aaFwd" disabled>Front +0.1</button><button class="s-jog-btn" id="aaBack" disabled>Back −0.1</button></div><div class="aa-line"><button class="s-cap-btn" id="aaRecBtn">Record reading (R)</button></div></div><div class="aa-step"><b>Readings</b><div id="aaList">None yet. Stop the sweep, then record.</div><div class="aa-line"><button class="s-cap-btn" id="aaUndoBtn" disabled>Remove last</button><button class="s-cap-btn" id="aaResBtn" disabled>Export AA results</button></div></div></div>`);
+    let aaStartRaw = null, aaEndRaw = null, aaPhase = "idle";   // idle | countdown | tostart | running
+    let aaTargetRaw = null, aaCountdownT = null, aaStarted = false;
+    const aaStateEl = document.getElementById("aaState");
+    const aaState = (m) => { aaStateEl.textContent = m; };
+    const aaGoBtn = document.getElementById("aaGoBtn");
+    // Before homing, the first move command only homes the rail, so send the target again afterwards
+    let aaPending = null, aaPendingT = null;
+    function aaMove(raw) {
+      aaDropPending();
+      if (sliderPosCm === null) aaPending = raw;
+      sendCommand("GOTO " + raw.toFixed(1), "goto");
+    }
+    function aaDropPending() { aaPending = null; clearTimeout(aaPendingT); }
+    $("sBtnEstop").addEventListener("click", aaDropPending);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "Enter") aaDropPending(); }, sig);
+    function aaReadField(id, label) {
+      const v = parseFloat($(id).value);
+      if (!Number.isFinite(v)) { showToast(`Enter the ${label} position (eff cm)`); return null; }
+      const c = clampPreset2(v);
+      if (c.clamped) showToast(`${label} limited to ${c.eff.toFixed(1)} cm (rail range)`);
+      return c;
+    }
+    const aaEff = (raw) => (raw - CALIB.PLANE_OFFSET[planeMode]).toFixed(1);
+    const aaAt = (raw) => sliderPosCm !== null && Math.abs(sliderPosCm - raw) <= 0.3;
+    $("aaSetBtn").addEventListener("click", () => {
+      if (aaPhase !== "idle") return;
+      const a = aaReadField("aaStart", "Start");
+      if (!a) return;
+      aaStartRaw = a.raw;
+      aaStarted = false;
+      aaGoBtn.disabled = false;
+      if (!serialConnected) return aaState(`Start set to ${aaEff(a.raw)} cm. Connect the Arduino to move.`);
+      aaState(`Moving to Start (${aaEff(a.raw)} cm). It will wait there. Enter End and Delay, then press Go.`);
+      aaMove(a.raw);
+    });
+    function aaWaitThenSweep() {      // rail is at Start: hold for the delay, then move
+      const delayS = Math.max(0, Math.round(parseFloat($("aaDelay").value) || 0));
+      if (!delayS) return aaStartSweep();
+      aaPhase = "countdown";
+      let left = delayS;
+      const show = () => aaState(`Waiting at Start: ${left} s (Enter cancels)`);
+      show();
+      aaCountdownT = setInterval(() => {
+        if (--left > 0) return show();
+        clearInterval(aaCountdownT); aaCountdownT = null;
+        aaStartSweep();
+      }, 1000);
+    }
+    function aaStartSweep() {
+      aaTargetRaw = aaEndRaw;
+      aaStarted = true;
+      aaPhase = "running";
+      if (captureState !== "capturing") capStartBtn.click();     // capture begins with the sweep
+      aaState(`Sweeping to ${aaEff(aaEndRaw)} cm (Enter stops)`);
+      sendCommand("GOTO " + aaEndRaw.toFixed(1), "goto");
+    }
+    aaGoBtn.addEventListener("click", () => {
+      if (aaPhase !== "idle") return;
+      const a = aaReadField("aaStart", "Start"), b = a && aaReadField("aaEnd", "End");
+      if (!b) return;
+      if (!serialConnected) return void showToast("Connect the Arduino first");
+      if (a.raw !== aaStartRaw) aaStarted = false;               // new Start: go there again
+      aaStartRaw = a.raw;
+      aaEndRaw = b.raw;
+      aaGoBtn.disabled = true;
+      $("aaFwd").disabled = $("aaBack").disabled = true;
+      if (aaStarted) return aaStartSweep();                      // resume after stop and trim
+      if (aaAt(aaStartRaw)) return aaWaitThenSweep();
+      aaPhase = "tostart";
+      aaState(`Moving to Start (${aaEff(aaStartRaw)} cm) first (Enter stops)`);
+      aaMove(aaStartRaw);
+    });
+    function aaStopTrim() {          // Enter while running
+      if (aaPhase !== "running" && aaPhase !== "tostart") return;
+      aaPhase = "idle";
+      sendCommand("ESTOP", "estop");                 // safe halt of the GOTO move
+      setTimeout(() => sendCommand("ESTOP_CLEAR", "estop"), 400);
+      if (captureState === "capturing") capStopBtn.click();
+      aaGoBtn.disabled = false; aaGoBtn.textContent = "Go";
+      document.getElementById("aaFwd").disabled = document.getElementById("aaBack").disabled = false;
+      aaState("Stopped. Trim, then record. Go resumes to End; Set returns to Start.");
+    }
+    function aaCancelCountdown() {   // Enter while counting down
+      clearInterval(aaCountdownT); aaCountdownT = null;
+      aaPhase = "idle";
+      aaGoBtn.disabled = false;
+      document.getElementById("aaFwd").disabled = document.getElementById("aaBack").disabled = false;
+      aaState("Cancelled — press Go to restart");
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.target instanceof Element && e.target.matches("input")) return;
+      if (aaPhase === "running" || aaPhase === "tostart") { e.preventDefault(); aaStopTrim(); }
+      else if (aaPhase === "countdown"){ e.preventDefault(); aaCancelCountdown(); }
+    }, sig);
+    // 0.1 cm trim — one JOG pulse; firmware brakes at mTaken+mRamp floored at
+    // MIN_JOG_STEPS (1 mm), so JOG_STOP must arrive before the jog accelerates
+    function jogRaw(dirCm) {
+      if (!serialConnected) return showToast("Connect the Arduino first");
+      sendCommand(dirCm > 0 ? "JOG_FWD" : "JOG_BWD", "jog");
+      setTimeout(() => serialWriter?.write("JOG_STOP\n")?.catch(() => {}), 25);
+    }
+    document.getElementById("aaFwd").addEventListener("click", () => jogRaw(+0.1));
+    document.getElementById("aaBack").addEventListener("click", () => jogRaw(-0.1));
+    $("aaMinBtn").addEventListener("click", () => {
+      if (aaPhase !== "idle") return void showToast("Stop the sweep first (Enter)");
+      $("aaStart").value = planeMinEff(CALIB, planeMode).toFixed(1);
+      $("aaSetBtn").click();                      // same as Set: travel there and wait
+    });
+    $("aaMaxBtn").addEventListener("click", () => {
+      if (aaPhase !== "idle") return void showToast("Stop the sweep first (Enter)");
+      const max = CALIB.MAX_SLIDER_CM;
+      $("aaEnd").value = (max - CALIB.PLANE_OFFSET[planeMode]).toFixed(1);
+      if (!serialConnected) return void showToast("Connect the Arduino to move");
+      aaStarted = false;                          // next Go begins from Start again
+      aaState(`Moving to the rail maximum (${$("aaEnd").value} cm)`);
+      aaMove(max);
+    });
+    $("backLauncher").addEventListener("click", (e) => {
+      if (aaPhase === "idle" && !fwMoving && !movePending) return;
+      e.preventDefault();
+      showToast("Rail is busy. Stop it before leaving.");
+    });
+    // AA readings: one row per recorded (trimmed) position
+    const aaReadings = [];
+    let aaSaved = true;
+    function aaDrawReadings() {
+      const el = $("aaList"), n = aaReadings.length;
+      $("aaUndoBtn").disabled = $("aaResBtn").disabled = !n;
+      if (!n) { el.textContent = "None yet. Stop the sweep, then record."; return; }
+      const mean = aaReadings.reduce((t, r) => t + r.d, 0) / n;
+      el.textContent = aaReadings.map((r, i) => `#${i + 1}  ${r.eff.toFixed(1)} cm = ${r.d.toFixed(2)} D`).slice(-4).join("\n") + `\nMean of ${n}: ${mean.toFixed(2)} D`;
+    }
+    function aaRecord() {
+      if (aaPhase !== "idle") return void showToast("Stop the sweep first (Enter)");
+      if (sliderPosCm === null) return void showToast("Position unknown. Connect the Arduino.");
+      const eff = rawCmToEffCm2(sliderPosCm);
+      if (!(eff > 0)) return void showToast("Position out of range");
+      aaReadings.push({ eff, d: 100 / eff, raw: sliderPosCm, time: new Date().toISOString(),
+        name: capNameInput.value.trim() || "measurement", speed: moveSpeed(),
+        start: $("aaStart").value, end: $("aaEnd").value });
+      aaSaved = false;
+      aaDrawReadings();
+      showToast(`Recorded ${eff.toFixed(1)} cm`);
+    }
+    $("aaRecBtn").addEventListener("click", aaRecord);
+    $("aaUndoBtn").addEventListener("click", () => { aaReadings.pop(); aaSaved = false; aaDrawReadings(); });
+    document.addEventListener("keydown", (e) => {
+      if (MODE !== "aa" || e.repeat || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== "r") return;
+      if (e.target instanceof Element && e.target.matches("input,select,textarea")) return;
+      aaRecord();
+    }, sig);
+    $("aaResBtn").addEventListener("click", () => {
+      const rows = aaReadings.map((r, i) => [i + 1, csvSafeText(r.name), r.time, r.eff.toFixed(2), r.d.toFixed(2), r.raw.toFixed(2), "1st", r.start, r.end, r.speed].map(String).join(","));
+      const head = "reading,measurement_name,timestamp_utc,distance_cm,accommodation_D,raw_position_cm,plane,start_cm,end_cm,set_speed_cm_s";
+      saveCsv([head, ...rows], uniqueFilename(`${sanitizeName(capNameInput.value.trim())}_AA-results_${fmtStampFile(new Date)}.csv`));
+      aaSaved = true;
+    });
+    window.addEventListener("beforeunload", (e) => { if (!aaSaved && aaReadings.length) e.preventDefault(); }, sig);
+    // arrival — checked on every position update from the Arduino
+    const origUpdateSliderUI = updateSliderUI;
+    updateSliderUI = function (cm) {
+      origUpdateSliderUI(cm);
+      if (aaPending !== null && cm !== null) {
+        const t = aaPending;
+        aaPending = null;
+        aaPendingT = setTimeout(() => { if (!estopActive) sendCommand("GOTO " + t.toFixed(1), "goto"); }, 800);
+      }
+      if (aaPhase === "tostart" && cm !== null && Math.abs(cm - aaStartRaw) <= 0.1) {
+        aaPhase = "countdown";
+        setTimeout(() => { if (aaPhase === "countdown" && !aaCountdownT) aaWaitThenSweep(); }, 600);   // let the rail settle
+      } else if (aaPhase === "running" && cm !== null && Math.abs(cm - aaTargetRaw) <= 0.1) {
+        aaPhase = "idle";
+        aaStarted = false;
+        if (captureState === "capturing") capStopBtn.click();
+        aaGoBtn.disabled = false; aaGoBtn.textContent = "Go";
+        document.getElementById("aaFwd").disabled = document.getElementById("aaBack").disabled = false;
+        aaState("Reached end. Trim if needed, then record the reading.");
+        showToast("AA sweep complete");
+      }
+    };
     capStartBtn.addEventListener("click", () => {
       if (captureState === "capturing")
         return;
       if (!capNameInput.value.trim())
         showToast('No name given — using "measurement"');
+      if (captureRows.length && !exported && performance.now() - discardAsked > 5000) {
+        discardAsked = performance.now();
+        showToast(`${captureRows.length} rows not exported. Export CSV, or press Start again to discard.`);
+        return;
+      }
       captureRows = [];
+      exported = false;
+      discardAsked = -1e9;
       captureState = "capturing";
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();   // keep operator keys (and participant F/V/M) live
       capT0 = performance.now();
       capStartEff = null;
+      lastLoggedPosCm = sliderPosCm;
       logSample("start");
       stopEvery(capTimer);
       capTimer = every(() => logSample("sample"), SAMPLE_MS);
@@ -1815,42 +2708,7 @@
       updateCaptureUI();
       showToast(captureRows.length ? `Capture stopped — ${captureRows.length} rows` : "Capture stopped");
     });
-    function csvEscape(v) {
-      const s = String(v);
-      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    }
-    function csvSafeText(v) {
-      let s = String(v);
-      if (/^[=+\-@\t\r]/.test(s))
-        s = "'" + s;
-      return csvEscape(s);
-    }
-    capExportBtn.addEventListener("click", () => {
-      if (captureState !== "ready" || captureRows.length === 0)
-        return;
-      const name = sanitizeName(capNameInput.value.trim());
-      const filename = uniqueFilename(`${name}_${fmtStampFile(new Date)}.csv`);
-      const header = [
-        "elapsed_s",
-        "timestamp",
-        "event",
-        "measurement_name",
-        "distance_cm",
-        "moved_from_start_cm",
-        "raw_position_cm",
-        "position_age_s",
-        "plane",
-        "angular_size_deg",
-        "stimulus_size_mm",
-        "gap_arcmin",
-        "logmar",
-        "stimulus_shown",
-        "gap_direction_deg",
-        "contrast"
-      ];
-      const lines = [header.join(",")];
-      for (const r of captureRows)
-        lines.push(r.map((v, i) => i === 3 ? csvSafeText(v) : csvEscape(v)).join(","));
+    function saveCsv(lines, filename) {
       const blob = new Blob(["\uFEFF" + lines.join(`\r
 `) + `\r
 `], {
@@ -1864,7 +2722,51 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Exported ${captureRows.length} rows → ${filename}`);
+      }
+    function csvEscape(v) {
+      const s = String(v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function csvSafeText(v) {
+      let s = String(v);
+      if (/^[=+\-@\t\r]/.test(s))
+        s = "'" + s;
+      return csvEscape(s);
+    }
+    capExportBtn.addEventListener("click", () => {
+      if (captureState !== "ready" || captureRows.length === 0)
+        return;
+      const kind = $("exportKind").value;
+      const rows = captureRows.filter((r) => kind === "events" ? r[3] !== "sample" && r[3] !== "pos"
+        : kind === "answers" ? ["response", "match", "marker"].includes(r[3]) : true);
+      if (!rows.length) return void showToast("No rows of that type. Choose Full log.");
+      if (kind === "full") exported = true;
+      const name = sanitizeName(capNameInput.value.trim());
+      const filename = uniqueFilename(`${name}_${kind}_${fmtStampFile(new Date)}.csv`);
+      const header = [
+        "elapsed_s",
+        "timestamp",
+        "timestamp_utc",
+        "event",
+        "measurement_name",
+        "distance_cm",
+        "moved_from_start_cm",
+        "raw_position_cm",
+        "position_age_s",
+        "plane",
+        "angular_size_deg",
+        "stimulus_size_mm",
+        "gap_arcmin",
+        "logmar",
+        "stimulus_shown",
+        "gap_direction_deg",
+        "contrast", "response_direction_deg", "response_correct", "response_time_s", "set_speed_cm_s", "detail"];
+      const lines = [header.join(",")];
+      const textCols = new Set([header.indexOf("measurement_name"), header.indexOf("detail")]);
+      for (const r of rows)
+        lines.push(r.map((v, i) => textCols.has(i) ? csvSafeText(v) : csvEscape(v)).join(","));
+      saveCsv(lines, filename);
+      showToast(`Exported ${rows.length} rows → ${filename}`);
     });
     updateCaptureUI();
     window.addEventListener("beforeunload", (e) => {
@@ -1891,6 +2793,7 @@
     let sliderBroadcastScheduled = false;
     let lastBroadcastCm = null;
     let jogHoldTimer = null;
+    let jogSource = "operator";
     const sBtnFwd = $("sBtnFwd");
     const sBtnBwd = $("sBtnBwd");
     const sBtnHome = $("sBtnHome");
@@ -2007,6 +2910,8 @@
     async function sendCommand(cmdStr, type = "goto") {
       if (!serialConnected || !serialWriter)
         return;
+      if (type === "goto" || type === "home" || type === "estop" || type === "cal")
+        logSample("command", ["", "", ""], cmdStr);
       const isEstop = cmdStr.startsWith("ESTOP");
       if (movePending && !isEstop && !(type === "jog" && jogHoldTimer))
         return;
@@ -2045,16 +2950,19 @@
         showToast("No response from Arduino — check connection");
       }, timeout);
       try {
-        await serialWriter.write(cmdStr + `
+        await serialWriter.write((/^(GOTO|JOG_FWD|JOG_BWD)/.test(cmdStr) ? `SPEED ${moveSpeed()}
+` : "") + cmdStr + `
 `);
       } catch {
         unlock();
         showToast("Serial write error");
       }
     }
-    function startJogHold(jogCmd, btn) {
+    function startJogHold(jogCmd, btn, source = "operator") {
       if (jogHoldTimer || estopActive || movePending && lastCmdType !== "jog")
         return;
+      logSample("command", ["", "", ""], `${jogCmd} (${source})`);
+      jogSource = source;
       jogHoldTimer = every(() => void sendCommand(jogCmd, "jog"), JOG_HOLD_MS);
       sendCommand(jogCmd, "jog");
       btn.classList.add("holding");
@@ -2064,9 +2972,12 @@
         return;
       stopEvery(jogHoldTimer);
       jogHoldTimer = null;
+      logSample("command", ["", "", ""], `JOG_STOP (${jogSource})`);
       serialWriter?.write("JOG_STOP\n")?.catch(() => {});
-      if (movePending)
+      if (movePending) {
+        clearT(settleTimer);
         settleTimer = setTimeout(() => onMoveComplete(sliderPosCm), 300);
+      }
       sBtnFwd.classList.remove("holding");
       sBtnBwd.classList.remove("holding");
     }
@@ -2089,14 +3000,19 @@
     sGotoInput.addEventListener("blur", () => {
       inputFocused = false;
     });
-    function execGoto() {
+    function execGoto() {                           // eff cm → raw cm via the plane offset
       const val = parseFloat(sGotoInput.value);
-      if (isNaN(val) || val < CALIB.MIN_SLIDER_CM || val > CALIB.MAX_SLIDER_CM) {
-        showToast(`Enter ${CALIB.MIN_SLIDER_CM} – ${CALIB.MAX_SLIDER_CM} cm`);
-        sGotoInput.focus();
-        return;
-      }
-      sendCommand("GOTO " + val.toFixed(1), "goto");
+      if (isNaN(val)) return void showToast("Enter an eff distance in cm");
+      const { raw, eff, clamped } = clampPreset2(val);
+      if (clamped) showToast(`⚠ Clamped to the rail range — eff ${eff.toFixed(1)} cm`);
+      sendCommand("GOTO " + raw.toFixed(1), "goto");   // raw cm to the rail, logged in the CSV
+    }
+    function refreshGotoRange() {                   // the eff range depends on the plane
+      const lo = planeMinEff(CALIB, planeMode);
+      const hi = CALIB.MAX_SLIDER_CM - CALIB.PLANE_OFFSET[planeMode];
+      sGotoInput.min = String(lo);
+      sGotoInput.max = String(hi);
+      sGotoInput.placeholder = lo.toFixed(0) + "–" + hi.toFixed(0) + " cm eff…";
     }
     sGotoInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -2268,6 +3184,7 @@
       }
       if (line === "STATE:MOVING") {
         fwMoving = true;
+        logSample("move_start");
         clearT(settleTimer);
         armLost(TIMEOUT_HOME_MS);
         return;
@@ -2279,6 +3196,7 @@
       }
       if (line === "STATE:IDLE") {
         fwMoving = false;
+        logSample("move_end");
         if (movePending)
           onMoveComplete(sliderPosCm);
         return;
@@ -2294,10 +3212,15 @@
         setEstop(false);
         return;
       }
+      if (line === "BTN:MATCH") {
+        logMatch("pendant");
+        return;
+      }
       const cfg = line.match(/^CFG:([\d.]+),([\d.]+)$/);
       if (cfg) {
         CALIB.MIN_SLIDER_CM = Number(cfg[1]);
         CALIB.MAX_SLIDER_CM = Number(cfg[2]);
+        if (movePending) unlock();          // CAL sync / limit query completed
         loadCalibInputs();
         updatePlaneInfo();
         refreshDistButtons();
@@ -2403,16 +3326,18 @@
         updatePosSub();
         return;
       }
-      displayTarget = cm;
       lastPosAt = performance.now();
-      animateSliderDisplay();
       const span = CALIB.MAX_SLIDER_CM - CALIB.MIN_SLIDER_CM;
       const pct = Math.min(100, Math.max(0, (CALIB.MAX_SLIDER_CM - cm) / span * 100));
       sRailFill.style.width = pct + "%";
       sRailThumb.style.left = pct + "%";
       noteMovement(cm);
-      for (const { btn, cm: presetCm } of sPresetBtns) {
-        const rawTarget = presetCm + CALIB.PLANE_OFFSET.extended;
+      if (lastLoggedPosCm === null || Math.abs(cm - lastLoggedPosCm) >= MOVING_THRESHOLD_CM) {
+        lastLoggedPosCm = cm;
+        logSample("pos");
+      }
+      for (const { btn, distM } of distBtns) {
+        const rawTarget = distM * 100 + CALIB.PLANE_OFFSET.extended;
         const reachable = rawTarget >= CALIB.MIN_SLIDER_CM && rawTarget <= CALIB.MAX_SLIDER_CM;
         btn.classList.toggle("active", reachable && Math.abs(rawTarget - cm) <= 2);
       }
@@ -2433,10 +3358,9 @@
     function applyDistancePreset(preset) {
       if (!presetReachable2(presetEff2(preset.cm)))
         return;
-      P.distM = presetEff2(preset.cm) / 100;
-      P.angSizeDeg = calcAngDeg(preset.cm / 100, preset.mm / 1000);
-      if (sliderPosCm !== null)
-        P.distM = rawCmToEffCm2(sliderPosCm) / 100;
+      // Sync the distance setting to the rail's real position when it is
+      // known; the preset's nominal value is only a fallback while unknown.
+      P.distM = sliderPosCm !== null ? rawCmToEffCm2(sliderPosCm) / 100 : presetEff2(preset.cm) / 100;
       syncAngSlider();
       updateInfo();
       updatePlaneInfo();
@@ -2448,6 +3372,11 @@
     function setSerialConnected(state) {
       serialConnected = state;
       fwMoving = false;   // never carry a "moving" flag across connections
+      const stopBtn = document.getElementById("capStopBtn");
+      if (!state && stopBtn && !stopBtn.disabled) {
+        stopBtn.click();
+        setTimeout(() => showToast("Arduino disconnected: capture stopped. Export your data."), 50);
+      }
       tabletEmpty.style.display = state ? "none" : "flex";
       serialDot.className = "serial-dot" + (state ? " on" : "");
       serialBtn.textContent = state ? "Disconnect" : "Connect";
@@ -2483,8 +3412,16 @@
       gStim.className = trialActive ? "ok" : "";
       guide?.classList.toggle("alert", estopActive);
       const msg = estopActive ? "Stop is active. Check the rig, then press Clear stop." : !display ? "Open the display page on the patient screen. It connects automatically." : movePending ? "Waiting for the tablet position. Hold the stimulus." : trialActive ? "Stimulus is showing. Press B to blank it." : !serialConnected ? "Connect the Arduino to move the tablet. You can still show the stimulus." : "Choose a distance, then press Show.";
-      if (gMsg.textContent !== msg)
-        gMsg.textContent = msg;
+      let next = msg;
+      if (!estopActive && serialConnected && sliderPosCm === null) next = fwMoving ? "Homing, please wait." : "Position unknown. Press Home to home the tablet.";
+      else if (!estopActive && display && !movePending) {
+        if (captureState === "capturing") next = trialActive
+          ? "Enter the patient’s answer (I J K L, or N for cannot tell)."
+          : "Recording. Press Show.";
+        else if (!trialActive && serialConnected) next = "Choose a distance, name the subject, then press Start Capture.";
+      }
+      if (gMsg.textContent !== next)
+        gMsg.textContent = next;
     }
     updateGuide();
     every(updateGuide, 300);
@@ -2497,6 +3434,11 @@
     }
     updateOrientState();
     every(updateOrientState, 100);
+    refreshGotoRange();
+    if (MODE === "settings") {
+      const det = root.querySelector("details");
+      if (det) det.open = true;
+    }
     connectDisplay();
     return () => {
       disposed = true;
